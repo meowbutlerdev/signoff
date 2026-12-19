@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/meowbutlerdev/signoff/main/profile.config.schema.json
+# Optional configuration file for Signoff
+# Copy to `profile.config.yml` in your GitHub profile repository only if you want to override defaults.
+# Omit this file completely for Zero-Config mode.
+
+# ── Identity (applied across all layouts) ─────────────────────────────────────
+# title: "John Doe"
+# bio: "Building verifiable infrastructure and deterministic developer tools."
+status: "AUDITING PRODUCTION"
+
+# ── Layout & Output Paths ──────────────────────────────────────────────────────
+# Available layouts:
+#   telemetry (default, compact ~800x220 dashboard)
+#   bento     (compact ~840x260 modular grid)
+#   passport  (compact ~760x240 audit passport)
+#   terminal  (compact ~720x230 CLI output, dynamic height)
+#   full      (classic 4-card dashboard: hero, ledger, audit-log, signoff)
+layout: "telemetry"
+
+# Optional: append audit-log below compact 1-card layouts (telemetry/bento/passport/terminal)
+include_audit_log: false
+
+# Split audit-log into clickable per-row SVGs linking directly to GitHub PRs, commits, and releases
+clickable_audit_log: true
+
+# Optional: control where the audited period appears.
+# Allowed values: card, hero, ledger, signoff, readme
+# Defaults: ["card"] for compact layouts, ["ledger", "readme"] for full, [] hides everywhere.
+# period_display:
+#   - card
+
+# Full-layout only: subset of modules to render when layout is "full"
+modules:
+  - hero
+  - ledger
+  - audit-log
+  - signoff
+
+output_dir: "assets/signoff"
+readme_path: "README.md"
+
+# ── Privacy & Data Scope ───────────────────────────────────────────────────────
+# Include private repos in NUMERIC stats (PRs, CI, releases, guardrails, hardening ratio).
+# Requires GH_PAT (or `gh auth token` locally). Private repo names & titles are NEVER shown in audit-log.svg.
+include_private_stats: false
+
+# Aggregation window in months (default: 12), or "all" for full account history.
+# Note: very long windows on high-activity accounts may hit GitHub's free hourly API rate limit;
+# passing GH_PAT increases the free hourly quota 5x (1,000 -> 5,000 points).
+lookback_months: 12
+
+# ── Audit Log Customization (audit-log.svg) ────────────────────────────────────
+# Number of timeline rows to display (1-10, default: 5)
+audit_log_limit: 5
+
+# Which entry sources to include: adr, review, pr, release, commit
+audit_log_sources:
+  - adr
+  - review
+  - pr
+  - release
+  - commit
+
+# Which verified status tags appear on the right side of rows:
+# Available: APPROVED, MERGED, CI PASSED, SIGNED, RELEASED
+show_verification_statuses:
+  - APPROVED
+  - MERGED
+  - CI PASSED
+  - SIGNED
+
+# Optional: rename right-side verification status labels (max 16 chars)
+# status_labels:
+#   CI PASSED: "CI OK"
+#   SIGNED: "GPG SIGNED"
+
+# Optional: define custom badge categories (2-9 uppercase chars; keywords work in any language)
+# custom_badges:
+#   - name: PERF
+#     color: cyan # emerald | cyan | amber | crimson
+#     keywords: ["perf:", "⚡", "latency", "benchmark"]
+#   - name: INFRA
+#     color: amber
+#     keywords: ["infra:", "docker", "k8s", "terraform"]
+
+# ── Theme Accent Color Overrides (all layouts) ───────────────────────────────
+# Override any of the 4 semantic accent colors with a 6-digit hex code.
+# colors:
+#   emerald: "#3FB950" # verified stamp, checkmarks, APPROVED / CI PASSED / SIGNED
+#   cyan: "#58A6FF"    # @handle, MERGED, ADR, Releases
+#   amber: "#D29922"   # REFACTOR, HARDEN
+#   crimson: "#F85149" # FIX, SECURITY
+
+# ── Commit Classifier & Resilience ─────────────────────────────────────────────
+preserve_on_error: true
+auto_commit: false
+commit_message: "chore(signoff): update verified engineering profile"
+
+ai_classifier: false
+ai_model: "openai/gpt-4o-mini"
+
+hardening_keywords: []
+exclude_keywords: []
+
+# ── Manual ADR Entries (prioritized at top of audit-log.svg) ───────────────────
+# adr_logs:
+#   - hash: "a4f9c12"
+#     badge: ADR # built-in or custom badge (2-9 uppercase chars)
+#     title: "ADR-014: Isolate write-ahead log compaction onto dedicated worker pool"
+#     date: "2026-12"
+#     repo: "architecture"
+#     # url: optional http(s) link opened when clicking this row

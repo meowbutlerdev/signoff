@@ -1,0 +1,327 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "profile.config.schema.json",
+  "title": "Signoff Profile Configuration",
+  "description": "Optional configuration file (profile.config.yml) for Signoff GitHub Profile Audit & Accountability Action. Omit this file completely for Zero-Config mode.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "username": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target GitHub username to audit. Defaults to the repository owner."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Override the display name shown across all layouts. Defaults to your GitHub profile name."
+    },
+    "bio": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Override the bio text shown in the full layout hero card (hero.svg). Defaults to your GitHub profile bio."
+    },
+    "status": {
+      "type": "string",
+      "maxLength": 60,
+      "default": "AUDITING PRODUCTION",
+      "description": "Status text displayed across all layouts."
+    },
+    "layout": {
+      "type": "string",
+      "enum": ["telemetry", "bento", "passport", "terminal", "full"],
+      "default": "telemetry",
+      "description": "Layout preset to render: telemetry (default, compact ~800x220), bento (~840x260), passport (~760x240), terminal (~720x230 dynamic), or full (4-card dashboard)."
+    },
+    "include_audit_log": {
+      "type": "boolean",
+      "default": false,
+      "description": "Append audit-log.svg below compact 1-card layouts (telemetry, bento, passport, terminal). For full layout, control audit-log via modules."
+    },
+    "clickable_audit_log": {
+      "type": "boolean",
+      "default": true,
+      "description": "Split audit-log into clickable per-row SVGs wrapped in GitHub commit/PR/release links (default: true). Set false to render a single static audit-log.svg."
+    },
+    "period_display": {
+      "type": "array",
+      "description": "Where to display the audited period. Defaults to [\"card\"] for compact layouts and [\"ledger\", \"readme\"] for full. Pass [] to hide everywhere.",
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["card", "hero", "ledger", "signoff", "readme"]
+      }
+    },
+    "modules": {
+      "type": "array",
+      "description": "Subset of SVG modules to generate and inject into README.md (applies only when layout is 'full').",
+      "default": ["hero", "ledger", "audit-log", "signoff"],
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["hero", "ledger", "audit-log", "signoff"]
+      }
+    },
+    "output_dir": {
+      "type": "string",
+      "minLength": 1,
+      "default": "assets/signoff",
+      "description": "Directory path where generated dark/light SVGs will be saved."
+    },
+    "readme_path": {
+      "type": "string",
+      "minLength": 1,
+      "default": "README.md",
+      "description": "Path to the README file containing SIGNOFF-PROFILE markers."
+    },
+    "include_private_stats": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include private repositories in numeric PR, CI, release, hardening, and guardrail stats (requires GH_PAT or user-scoped token). Private repo names and commit/PR titles are NEVER exposed in audit-log.svg."
+    },
+    "lookback_months": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "string", "enum": ["all"] }
+      ],
+      "default": 12,
+      "description": "Aggregation window in months (default: 12), or \"all\" to aggregate from account creation date. Very long windows on high-activity accounts may hit GitHub's free hourly API rate limit; pass GH_PAT for 5x higher quota."
+    },
+    "audit_log_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 5,
+      "description": "Maximum number of entries displayed in audit-log.svg (1 to 10)."
+    },
+    "audit_log_sources": {
+      "type": "array",
+      "description": "Filter which types of public entries appear in audit-log.svg.",
+      "default": ["adr", "review", "pr", "release", "commit"],
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["adr", "review", "pr", "release", "commit"]
+      }
+    },
+    "show_verification_statuses": {
+      "type": "array",
+      "description": "Which verified GitHub status labels appear on the right side of audit-log.svg rows. Omit a status to hide it.",
+      "default": ["APPROVED", "MERGED", "CI PASSED", "SIGNED"],
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["APPROVED", "MERGED", "CI PASSED", "SIGNED", "RELEASED"]
+      }
+    },
+    "status_labels": {
+      "type": "object",
+      "description": "Optional display text overrides for right-side verification statuses in audit-log.svg (max 16 chars each).",
+      "additionalProperties": false,
+      "properties": {
+        "APPROVED": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Custom label for APPROVED PR reviews (default: APPROVED)."
+        },
+        "MERGED": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Custom label for MERGED PRs (default: MERGED)."
+        },
+        "CI PASSED": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Custom label for commits with passing CI checks (default: CI PASSED)."
+        },
+        "SIGNED": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Custom label for GPG/SSH-signed commits (default: SIGNED)."
+        },
+        "RELEASED": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "Custom label for published releases when RELEASED is enabled in show_verification_statuses."
+        }
+      }
+    },
+    "custom_badges": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Define custom audit-log badge categories (2-9 uppercase chars) matched against commit messages and PR titles/labels.",
+      "items": {
+        "type": "object",
+        "required": ["name", "keywords"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_-]{2,9}$",
+            "description": "Badge label shown inside the fixed-width pill (2-9 uppercase characters, e.g. PERF, INFRA, AI)."
+          },
+          "color": {
+            "type": "string",
+            "enum": ["emerald", "cyan", "amber", "crimson"],
+            "default": "cyan",
+            "description": "Theme accent color for the badge."
+          },
+          "keywords": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "description": "Case-insensitive keywords or prefixes (any language) that trigger this badge."
+          }
+        }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "description": "Partial accent color overrides applied to both Dark and Light SVGs (6-digit hex codes). Soft translucent backgrounds are computed automatically.",
+      "additionalProperties": false,
+      "properties": {
+        "emerald": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Primary verification green (stamp, checklist checkmarks, APPROVED/CI PASSED/SIGNED, signoff gauge). Default: #3FB950."
+        },
+        "cyan": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Secondary highlight blue/cyan (@username handle, MERGED, ADR, Releases). Default: #58A6FF."
+        },
+        "amber": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Warm amber accent (REFACTOR, HARDEN). Default: #D29922."
+        },
+        "crimson": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Alert red/crimson accent (FIX, SECURITY). Default: #F85149."
+        }
+      }
+    },
+    "hardening_keywords": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "description": "Additional keywords (any language) classified as HARDEN commits."
+    },
+    "exclude_keywords": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "description": "Keywords that exclude a commit from hardening metrics and audit-log.svg (e.g. [WIP], draft)."
+    },
+    "adr_logs": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Manual Architecture Decision Records (ADRs) prioritized at the top of audit-log.svg.",
+      "items": {
+        "type": "object",
+        "required": ["title", "date"],
+        "additionalProperties": false,
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{6,12}$",
+            "description": "Optional commit hash (auto-generated deterministically if omitted)."
+          },
+          "badge": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_-]{2,9}$",
+            "default": "ADR",
+            "description": "Badge label (built-in or custom, 2-9 uppercase chars)."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Entry title displayed in audit-log.svg."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "description": "Year-month in YYYY-MM format (used for ordering)."
+          },
+          "repo": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Repository or domain label shown before the entry title (default: adr)."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://",
+            "maxLength": 300,
+            "description": "Optional http(s) link opened when clicking this row in clickable_audit_log mode."
+          },
+          "branchColor": {
+            "type": "string",
+            "enum": ["emerald", "cyan", "amber", "crimson"],
+            "description": "Optional timeline accent color."
+          }
+        }
+      }
+    },
+    "preserve_on_error": {
+      "type": "boolean",
+      "default": true,
+      "description": "Keep existing SVGs intact instead of overwriting with fallback data if the GitHub API fails."
+    },
+    "auto_commit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Automatically git add, commit, and push generated SVGs and README.md."
+    },
+    "commit_message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "default": "chore(signoff): update verified engineering profile",
+      "description": "Commit message used when auto_commit is true."
+    },
+    "ai_classifier": {
+      "type": "boolean",
+      "default": false,
+      "description": "Opt-in GitHub Models AI fallback classifier for ambiguous public commits (uses GITHUB_TOKEN)."
+    },
+    "ai_model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "default": "openai/gpt-4o-mini",
+      "description": "GitHub Models model ID used when ai_classifier is true."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["auto", "collaborator", "solo", "unified"],
+      "description": "Deprecated no-op kept for backward compatibility. Signoff always runs in unified mode."
+    }
+  }
+}

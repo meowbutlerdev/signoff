@@ -1,0 +1,46 @@
+{
+  "name": "signoff",
+  "version": "1.0.0",
+  "description": "Zero-Config GitHub Profile Audit & Engineering Sign-off SVG Generator Action",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "repository": "meowbutlerdev/signoff",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --platform=node --target=node24 --format=cjs --outfile=dist/index.cjs",
+    "build:debug": "esbuild src/index.ts --bundle --minify --platform=node --target=node24 --format=cjs --outfile=dist/index.cjs --sourcemap",
+    "build:playground": "node scripts/build-playground.mjs",
+    "typecheck": "tsc --noEmit && tsc -p playground/tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "tsx scripts/dev-playground.ts",
+    "generate": "tsx src/index.ts",
+    "examples": "tsx scripts/generate-examples.ts",
+    "verify:svgs": "tsx scripts/generate-examples.ts --verify"
+  },
+  "keywords": [
+    "github-actions",
+    "github-profile",
+    "svg",
+    "engineering-metrics",
+    "code-review",
+    "signoff"
+  ],
+  "author": "meowbutlerdev",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@octokit/graphql": "^8.1.2",
+    "js-yaml": "^4.1.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

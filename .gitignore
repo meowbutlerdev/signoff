@@ -1,0 +1,13 @@
+node_modules/
+assets/
+dist/*.map
+playground/dist/
+*.log
+*.tsbuildinfo
+.DS_Store
+.idea/
+.vscode/
+coverage/
+.env
+.env.*
+.wrangler/
