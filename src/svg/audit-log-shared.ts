@@ -150,19 +150,19 @@ export function renderFullRowGroup(
   includeAltBg: boolean
 ): string {
   const padX = 24;
-  const rowHeight = 36;
+  const rowHeight = 40;
   const spineX = padX + 24;
   const hashX = spineX + 20;
-  const badgeX = hashX + 64;
-  const badgeW = 72;
+  const badgeX = hashX + 66;
+  const badgeW = 76;
   const titleX = badgeX + badgeW + 12;
   const rightTagX = width - padX - 14;
   const rowBg =
     includeAltBg && idx % 2 === 0
-      ? `<rect x="${padX + 6}" y="${cy - 14}" width="${width - padX * 2 - 12}" height="${rowHeight - 4}" rx="5" fill="${theme.bgSubtle}" opacity="0.55"/>`
+      ? `<rect x="${padX + 6}" y="${cy - 16}" width="${width - padX * 2 - 12}" height="${rowHeight - 4}" rx="5" fill="${theme.bgSubtle}" opacity="0.55"/>`
       : "";
   const rightTagSvg = row.rightTag
-    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
+    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="10.8" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
     : "";
 
   return `
@@ -170,10 +170,10 @@ export function renderFullRowGroup(
       ${rowBg}
       <circle cx="${spineX}" cy="${cy}" r="5" fill="${theme.bgCanvas}" stroke="${row.badgeColors.fg}" stroke-width="2.4"/>
       <circle cx="${spineX}" cy="${cy}" r="2" fill="${row.badgeColors.fg}"/>
-      <text x="${hashX}" y="${cy}" dominant-baseline="central" class="mono" font-size="11" font-weight="500" fill="${theme.textMuted}">${escapeXml(row.entry.hash)}</text>
-      <rect x="${badgeX}" y="${cy - 10}" width="${badgeW}" height="20" rx="4" fill="${row.badgeColors.bg}" stroke="${row.badgeColors.fg}" stroke-width="0.8"/>
-      <text x="${badgeX + badgeW / 2}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(row.badgeLabel)}</text>
-      <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="11.5">${renderRepoTitleTspans(row, theme, "spaced")}</text>
+      <text x="${hashX}" y="${cy}" dominant-baseline="central" class="mono" font-size="11.5" font-weight="500" fill="${theme.textMuted}">${escapeXml(row.entry.hash)}</text>
+      <rect x="${badgeX}" y="${cy - 10.5}" width="${badgeW}" height="21" rx="4" fill="${row.badgeColors.bg}" stroke="${row.badgeColors.fg}" stroke-width="0.8"/>
+      <text x="${badgeX + badgeW / 2}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="10.2" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(row.badgeLabel)}</text>
+      <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="12">${renderRepoTitleTspans(row, theme, "spaced")}</text>
       ${rightTagSvg}
     </g>`;
 }
@@ -188,21 +188,21 @@ export function renderTelemetryRowGroup(
   const padX = 20;
   const dotX = padX + 16;
   const hashX = padX + 28;
-  const badgeX = hashX + 58;
-  const badgeW = 64;
+  const badgeX = hashX + 62;
+  const badgeW = 70;
   const titleX = badgeX + badgeW + 10;
   const rightTagX = width - padX - 14;
   const rightTagSvg = row.rightTag
-    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="9.2" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
+    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="10.2" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
     : "";
 
   return `
       <g class="settle d${Math.min(5, idx + 1)}">
         <circle cx="${dotX}" cy="${cy}" r="3" fill="${row.badgeColors.fg}"/>
-        <text x="${hashX}" y="${cy}" dominant-baseline="central" class="mono" font-size="9.8" fill="${theme.textMuted}">${escapeXml(row.entry.hash)}</text>
-        <rect x="${badgeX}" y="${cy - 9}" width="${badgeW}" height="18" rx="4" fill="${row.badgeColors.bg}" stroke="${row.badgeColors.fg}" stroke-width="0.8"/>
-        <text x="${badgeX + badgeW / 2}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="8.6" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(row.badgeLabel)}</text>
-        <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="10.2">${renderRepoTitleTspans(row, theme, "spaced")}</text>
+        <text x="${hashX}" y="${cy}" dominant-baseline="central" class="mono" font-size="10.8" fill="${theme.textMuted}">${escapeXml(row.entry.hash)}</text>
+        <rect x="${badgeX}" y="${cy - 10}" width="${badgeW}" height="20" rx="4" fill="${row.badgeColors.bg}" stroke="${row.badgeColors.fg}" stroke-width="0.8"/>
+        <text x="${badgeX + badgeW / 2}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(row.badgeLabel)}</text>
+        <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="11.5">${renderRepoTitleTspans(row, theme, "spaced")}</text>
         ${rightTagSvg}
       </g>`;
 }
@@ -217,19 +217,19 @@ export function renderBentoRowGroup(
   const padX = 18;
   const barX = padX + 14;
   const badgeX = barX + 10;
-  const badgeW = 66;
+  const badgeW = 72;
   const titleX = badgeX + badgeW + 12;
   const rightTagX = width - padX - 14;
   const rightTagSvg = row.rightTag
-    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="9.4" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
+    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
     : "";
 
   return `
       <g class="settle d${Math.min(5, idx + 1)}">
-        <rect x="${barX}" y="${cy - 8}" width="3" height="16" rx="1.5" fill="${row.badgeColors.fg}"/>
-        <rect x="${badgeX}" y="${cy - 9}" width="${badgeW}" height="18" rx="4" fill="${row.badgeColors.bg}" stroke="${row.badgeColors.fg}" stroke-width="0.8"/>
-        <text x="${badgeX + badgeW / 2}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(row.badgeLabel)}</text>
-        <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="10.4">${renderRepoTitleTspans(row, theme, "spaced")}</text>
+        <rect x="${barX}" y="${cy - 9}" width="3" height="18" rx="1.5" fill="${row.badgeColors.fg}"/>
+        <rect x="${badgeX}" y="${cy - 10}" width="${badgeW}" height="20" rx="4" fill="${row.badgeColors.bg}" stroke="${row.badgeColors.fg}" stroke-width="0.8"/>
+        <text x="${badgeX + badgeW / 2}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(row.badgeLabel)}</text>
+        <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="11.8">${renderRepoTitleTspans(row, theme, "spaced")}</text>
         ${rightTagSvg}
       </g>`;
 }
@@ -244,17 +244,17 @@ export function renderPassportRowGroup(
   const padX = 20;
   const dotX = padX + 18;
   const badgeColX = padX + 30;
-  const titleX = padX + 106;
+  const titleX = padX + 114;
   const rightTagX = width - padX - 14;
   const rightTagSvg = row.rightTag
-    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="9" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
+    ? `<text x="${rightTagX}" y="${cy}" dominant-baseline="central" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
     : "";
 
   return `
       <g class="settle d${Math.min(5, idx + 1)}">
         <circle cx="${dotX}" cy="${cy}" r="3.2" fill="${row.badgeColors.fg}"/>
-        <text x="${badgeColX}" y="${cy}" dominant-baseline="central" class="mono" font-size="9.2" font-weight="700" fill="${row.badgeColors.fg}" letter-spacing="0.4">${escapeXml(row.badgeLabel)}</text>
-        <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="9.8">${renderRepoTitleTspans(row, theme, "spaced")}</text>
+        <text x="${badgeColX}" y="${cy}" dominant-baseline="central" class="mono" font-size="10.2" font-weight="700" fill="${row.badgeColors.fg}" letter-spacing="0.4">${escapeXml(row.badgeLabel)}</text>
+        <text x="${titleX}" y="${cy}" dominant-baseline="central" class="mono" font-size="11">${renderRepoTitleTspans(row, theme, "spaced")}</text>
         ${rightTagSvg}
       </g>`;
 }
@@ -269,19 +269,19 @@ export function renderTerminalRowGroup(
 ): string {
   const padX = 18;
   const hashX = padX + 4;
-  const badgeX = hashX + 56;
-  const titleX = badgeX + 68;
+  const badgeX = hashX + 60;
+  const titleX = badgeX + 74;
   const rightTagX = width - padX;
   const baselineAttr = centralBaseline ? ' dominant-baseline="central"' : "";
   const rightTagSvg = row.rightTag
-    ? `<text x="${rightTagX}" y="${y}"${baselineAttr} text-anchor="end" class="mono" font-size="9.4" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
+    ? `<text x="${rightTagX}" y="${y}"${baselineAttr} text-anchor="end" class="mono" font-size="10.4" font-weight="600" fill="${row.rightTagColor}">${escapeXml(row.rightTag)}</text>`
     : "";
 
   return `
       <g class="settle d${Math.min(5, idx + 1)}">
-        <text x="${hashX}" y="${y}"${baselineAttr} class="mono" font-size="10" fill="${theme.textMuted}">${escapeXml(row.entry.hash)}</text>
-        <text x="${badgeX}" y="${y}"${baselineAttr} class="mono" font-size="10" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(`[${row.badgeLabel}]`)}</text>
-        <text x="${titleX}" y="${y}"${baselineAttr} class="mono" font-size="10.4">${renderRepoTitleTspans(row, theme, "compact")}</text>
+        <text x="${hashX}" y="${y}"${baselineAttr} class="mono" font-size="11" fill="${theme.textMuted}">${escapeXml(row.entry.hash)}</text>
+        <text x="${badgeX}" y="${y}"${baselineAttr} class="mono" font-size="11" font-weight="700" fill="${row.badgeColors.fg}">${escapeXml(`[${row.badgeLabel}]`)}</text>
+        <text x="${titleX}" y="${y}"${baselineAttr} class="mono" font-size="11.5">${renderRepoTitleTspans(row, theme, "compact")}</text>
         ${rightTagSvg}
       </g>`;
 }
@@ -300,12 +300,12 @@ export function renderTerminalChrome(
   <rect x="1" y="${headerH - 6}" width="${width - 2}" height="7" fill="${theme.bgCard}"/>
   <line x1="1" y1="${headerH}" x2="${width - 1}" y2="${headerH}" stroke="${theme.border}" stroke-width="1"/>
   <g class="settle d1">
-    <circle cx="${padX + 2}" cy="17" r="4.5" fill="${theme.crimson}" opacity="0.8"/>
-    <circle cx="${padX + 18}" cy="17" r="4.5" fill="${theme.amber}" opacity="0.8"/>
-    <circle cx="${padX + 34}" cy="17" r="4.5" fill="${theme.emerald}" opacity="0.85"/>
-    <text x="${padX + 54}" y="20.5" class="mono" font-size="10.5" font-weight="600" fill="${theme.textSecondary}">${escapeXml(`${truncateMono(profile.displayName, 44)} — Signoff Log`)}</text>
+    <circle cx="${padX + 2}" cy="${headerH / 2}" r="4.5" fill="${theme.crimson}" opacity="0.8"/>
+    <circle cx="${padX + 18}" cy="${headerH / 2}" r="4.5" fill="${theme.amber}" opacity="0.8"/>
+    <circle cx="${padX + 34}" cy="${headerH / 2}" r="4.5" fill="${theme.emerald}" opacity="0.85"/>
+    <text x="${padX + 54}" y="${headerH / 2 + 4}" class="mono" font-size="11.5" font-weight="600" fill="${theme.textSecondary}">${escapeXml(`${truncateMono(profile.displayName, 40)} — Signoff Log`)}</text>
   </g>
   <g class="settle d1">
-    <text x="${padX + 4}" y="${headerH + 22}" class="mono" font-size="11" font-weight="700" fill="${theme.cyan}">${escapeXml(truncateMono(cmdText, 78))}</text>
+    <text x="${padX + 4}" y="${headerH + 24}" class="mono" font-size="12" font-weight="700" fill="${theme.cyan}">${escapeXml(truncateMono(cmdText, 72))}</text>
   </g>`;
 }

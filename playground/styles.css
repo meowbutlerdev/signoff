@@ -418,6 +418,10 @@ body {
   line-height: 0;
 }
 
+.audit-slice + .audit-slice {
+  margin-top: 5px;
+}
+
 .audit-slice-clickable {
   cursor: pointer;
   transition: filter 0.12s ease, opacity 0.12s ease;

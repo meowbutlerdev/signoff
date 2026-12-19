@@ -248,16 +248,16 @@ export function renderGpgStampPill(options: {
   theme: ThemeTokens;
   height?: number;
 }): { svg: string; width: number } {
-  const { rightX, y, theme, height = 20 } = options;
+  const { rightX, y, theme, height = 22 } = options;
   const label = "✓ GPG/SSH";
-  const pillW = measureMonoPx(label, 9) + 16;
+  const pillW = measureMonoPx(label, 10) + 16;
   const x = rightX - pillW;
   const cy = y + height / 2;
 
   const svg = `
   <g class="settle d2">
     <rect x="${x.toFixed(1)}" y="${y}" width="${pillW}" height="${height}" rx="4" fill="${theme.emeraldSoft}" stroke="${theme.emerald}" stroke-width="0.9"/>
-    <text x="${(x + pillW / 2).toFixed(1)}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="${theme.emerald}">${escapeXml(label)}</text>
+    <text x="${(x + pillW / 2).toFixed(1)}" y="${cy}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="${theme.emerald}">${escapeXml(label)}</text>
   </g>`;
 
   return { svg, width: pillW };
@@ -276,18 +276,18 @@ export function renderRuleChips(options: {
 }): string {
   const { x, y, maxWidth, rules, maxChips = 4, theme } = options;
   if (rules.length === 0) {
-    return `<text x="${x}" y="${y + 12}" class="mono" font-size="9" fill="${theme.textMuted}">No CI / test / AI rule files detected</text>`;
+    return `<text x="${x}" y="${y + 13}" class="mono" font-size="10" fill="${theme.textMuted}">No CI / test / AI rule files detected</text>`;
   }
 
-  const chipH = 18;
+  const chipH = 20;
   const gap = 6;
   const selected: string[] = [];
   let usedW = 0;
-  const plusReserve = 34;
+  const plusReserve = 36;
 
   for (let i = 0; i < rules.length && selected.length < maxChips; i++) {
     const label = truncateMono(rules[i], 16);
-    const chipW = measureMonoPx(label, 8.8) + 12;
+    const chipW = measureMonoPx(label, 10) + 14;
     const remainingAfter = rules.length - (selected.length + 1);
     const needed =
       usedW +
@@ -304,20 +304,20 @@ export function renderRuleChips(options: {
   const parts: string[] = [];
 
   for (const label of selected) {
-    const chipW = measureMonoPx(label, 8.8) + 12;
+    const chipW = measureMonoPx(label, 10) + 14;
     parts.push(
       `<rect x="${cursorX.toFixed(1)}" y="${y}" width="${chipW}" height="${chipH}" rx="4" fill="${theme.bgSubtle}" stroke="${theme.border}" stroke-width="0.8"/>` +
-        `<text x="${(cursorX + chipW / 2).toFixed(1)}" y="${y + chipH / 2}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="8.8" font-weight="600" fill="${theme.textSecondary}">${escapeXml(label)}</text>`
+        `<text x="${(cursorX + chipW / 2).toFixed(1)}" y="${y + chipH / 2}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="${theme.textSecondary}">${escapeXml(label)}</text>`
     );
     cursorX += chipW + gap;
   }
 
   if (overflow > 0) {
     const plusLabel = `+${overflow}`;
-    const plusW = measureMonoPx(plusLabel, 8.8) + 12;
+    const plusW = measureMonoPx(plusLabel, 10) + 14;
     parts.push(
       `<rect x="${cursorX.toFixed(1)}" y="${y}" width="${plusW}" height="${chipH}" rx="4" fill="${theme.emeraldSoft}" stroke="${theme.emerald}" stroke-width="0.8"/>` +
-        `<text x="${(cursorX + plusW / 2).toFixed(1)}" y="${y + chipH / 2}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="8.8" font-weight="700" fill="${theme.emerald}">${escapeXml(plusLabel)}</text>`
+        `<text x="${(cursorX + plusW / 2).toFixed(1)}" y="${y + chipH / 2}" dominant-baseline="central" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="${theme.emerald}">${escapeXml(plusLabel)}</text>`
     );
   }
 
