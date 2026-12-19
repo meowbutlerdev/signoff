@@ -1,5 +1,5 @@
 name: "signoff — Engineering Audit & Sign-off Profile"
-description: "Zero-Config GitHub Action that generates unified engineering verification, guardrails, and audit timeline SVGs for your GitHub profile."
+description: "Zero-config GitHub Action that generates Dark/Light engineering verification & audit SVGs for your GitHub profile."
 author: "meowbutlerdev"
 branding:
   icon: "shield"
