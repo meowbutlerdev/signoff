@@ -113,10 +113,10 @@ export function renderTerminalSvg(
   const showPeriod = profile.periodDisplay.includes("card");
 
   const lines = buildTerminalLines(profile);
-  const lineHeight = 22;
-  const headerH = 34;
-  const cmdBlockH = 42;
-  const footerH = 42;
+  const lineHeight = 25;
+  const headerH = 36;
+  const cmdBlockH = 44;
+  const footerH = 44;
   const height = headerH + cmdBlockH + lines.length * lineHeight + footerH;
 
   const windowFlag =
@@ -133,11 +133,11 @@ export function renderTerminalSvg(
         rightX: width - padX,
         y: 7,
         theme,
-        height: 19,
+        height: 22,
       }).svg
     : "";
 
-  const startY = headerH + 46;
+  const startY = headerH + 48;
   const linesSvg = lines
     .map((line, idx) => {
       const ly = startY + idx * lineHeight;
@@ -146,9 +146,9 @@ export function renderTerminalSvg(
       const icon = isPlaceholder ? "•" : "✓";
       return `
     <g class="settle d${Math.min(5, idx + 1)}">
-      <text x="${padX + 4}" y="${ly}" class="mono" font-size="11" font-weight="700" fill="${accent.fg}">${icon}</text>
-      <text x="${padX + 20}" y="${ly}" class="mono" font-size="10.8" font-weight="700" fill="${theme.textSecondary}">${escapeXml(line.key.padEnd(11, " "))}</text>
-      <text x="${padX + 114}" y="${ly}" class="mono" font-size="10.8" fill="${theme.textPrimary}">${escapeXml(truncateMono(line.summary, 68))}</text>
+      <text x="${padX + 4}" y="${ly}" class="mono" font-size="12" font-weight="700" fill="${accent.fg}">${icon}</text>
+      <text x="${padX + 20}" y="${ly}" class="mono" font-size="11.5" font-weight="700" fill="${theme.textSecondary}">${escapeXml(line.key.padEnd(11, " "))}</text>
+      <text x="${padX + 120}" y="${ly}" class="mono" font-size="11.5" fill="${theme.textPrimary}">${escapeXml(truncateMono(line.summary, 62))}</text>
     </g>`;
     })
     .join("");
@@ -166,27 +166,27 @@ export function renderTerminalSvg(
   <line x1="1" y1="${headerH}" x2="${width - 1}" y2="${headerH}" stroke="${theme.border}" stroke-width="1"/>
 
   <g class="settle d1">
-    <circle cx="${padX + 2}" cy="17" r="4.5" fill="${theme.crimson}" opacity="0.8"/>
-    <circle cx="${padX + 18}" cy="17" r="4.5" fill="${theme.amber}" opacity="0.8"/>
-    <circle cx="${padX + 34}" cy="17" r="4.5" fill="${theme.emerald}" opacity="0.85"/>
-    <text x="${padX + 54}" y="20.5" class="mono" font-size="10.5" font-weight="600" fill="${theme.textSecondary}">${escapeXml(`${truncateMono(profile.displayName, 44)} — Signoff`)}</text>
+    <circle cx="${padX + 2}" cy="18" r="4.5" fill="${theme.crimson}" opacity="0.8"/>
+    <circle cx="${padX + 18}" cy="18" r="4.5" fill="${theme.amber}" opacity="0.8"/>
+    <circle cx="${padX + 34}" cy="18" r="4.5" fill="${theme.emerald}" opacity="0.85"/>
+    <text x="${padX + 54}" y="22" class="mono" font-size="11.5" font-weight="600" fill="${theme.textSecondary}">${escapeXml(`${truncateMono(profile.displayName, 40)} — Signoff`)}</text>
   </g>
   ${gpgSvg}
 
   <!-- Command Prompt -->
   <g class="settle d1">
-    <text x="${padX + 4}" y="${headerH + 22}" class="mono" font-size="11.2" font-weight="700" fill="${theme.cyan}">${escapeXml(truncateMono(cmdText, 78))}</text>
+    <text x="${padX + 4}" y="${headerH + 24}" class="mono" font-size="12" font-weight="700" fill="${theme.cyan}">${escapeXml(truncateMono(cmdText, 72))}</text>
   </g>
 
   <!-- Dynamic Non-Zero Audit Output Lines -->
   ${linesSvg}
 
   <!-- Footer Status Line -->
-  <line x1="${padX}" y1="${height - 34}" x2="${width - padX}" y2="${height - 34}" stroke="${theme.borderMuted}" stroke-width="1"/>
+  <line x1="${padX}" y1="${height - 36}" x2="${width - padX}" y2="${height - 36}" stroke="${theme.borderMuted}" stroke-width="1"/>
   <g class="settle d5">
     <circle cx="${padX + 6}" cy="${footerY - 3.5}" r="3" fill="${theme.emerald}"/>
-    <text x="${padX + 16}" y="${footerY}" class="mono" font-size="9.5" font-weight="600" fill="${theme.textSecondary}">${escapeXml(statusShort)}</text>
-    <text x="${width - padX}" y="${footerY}" text-anchor="end" class="mono" font-size="9.2" fill="${theme.textMuted}">${escapeXml(footerRight)}</text>
+    <text x="${padX + 16}" y="${footerY}" class="mono" font-size="10.5" font-weight="600" fill="${theme.textSecondary}">${escapeXml(statusShort)}</text>
+    <text x="${width - padX}" y="${footerY}" text-anchor="end" class="mono" font-size="10.2" fill="${theme.textMuted}">${escapeXml(footerRight)}</text>
   </g>
 `;
 

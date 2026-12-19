@@ -113,7 +113,7 @@ export function renderBentoSvg(
 ): string {
   const theme = getTheme(mode, profile.colors);
   const width = LAYOUT_WIDTHS.bento; // 840
-  const height = 260;
+  const height = 290;
   const padX = 18;
   const gap = 12;
 
@@ -127,9 +127,9 @@ export function renderBentoSvg(
   if (profile.verification.hasLocalVerifiedSignature) {
     const stamp = renderGpgStampPill({
       rightX: rightCursor,
-      y: 12,
+      y: 13,
       theme,
-      height: 20,
+      height: 22,
     });
     gpgSvg = stamp.svg;
     rightCursor -= stamp.width + 10;
@@ -143,24 +143,24 @@ export function renderBentoSvg(
       ? "PUB+PRIV"
       : "";
   const headerMetaSvg = periodMeta
-    ? `<text x="${rightCursor}" y="25.5" text-anchor="end" class="mono" font-size="9.5" fill="${theme.textMuted}">${escapeXml(periodMeta)}</text>`
+    ? `<text x="${rightCursor}" y="28" text-anchor="end" class="mono" font-size="10.5" fill="${theme.textMuted}">${escapeXml(periodMeta)}</text>`
     : "";
 
-  const metaWidth = periodMeta ? measureMonoPx(periodMeta, 9.5) + 16 : 0;
-  const handleWidth = measureMonoPx(handle, 11) + 12;
-  const availNamePx = rightCursor - metaWidth - (padX + 15) - handleWidth - 12;
-  const maxNameUnits = Math.max(16, Math.floor(availNamePx / (14 * 0.62)));
+  const metaWidth = periodMeta ? measureMonoPx(periodMeta, 10.5) + 16 : 0;
+  const handleWidth = measureMonoPx(handle, 12.5) + 12;
+  const availNamePx = rightCursor - metaWidth - (padX + 16) - handleWidth - 12;
+  const maxNameUnits = Math.max(14, Math.floor(availNamePx / (16 * 0.62)));
   const displayName = truncateMono(profile.displayName, maxNameUnits);
 
   // Left Tall Tile: Guardrails Donut Chart + Detected Rules
   const leftX = padX;
-  const gridY = 46;
+  const gridY = 50;
   const leftW = 284;
-  const leftH = 198;
+  const leftH = 222;
   const g = profile.guardrails;
   const donutCx = leftX + leftW / 2;
-  const donutCy = gridY + 76;
-  const donutR = 38;
+  const donutCy = gridY + 84;
+  const donutR = 40;
   const circumference = 2 * Math.PI * donutR;
   const pct = Math.max(0, Math.min(100, g.coverageRatio));
   const dashOffset = circumference * (1 - pct / 100);
@@ -170,7 +170,7 @@ export function renderBentoSvg(
   const leftBreakdown = `CI ${g.reposWithCi} · Tests ${g.reposWithTests} · AI ${g.reposWithAiGuardrails}`;
   const leftChips = renderRuleChips({
     x: leftX + 14,
-    y: gridY + 166,
+    y: gridY + 186,
     maxWidth: leftW - 28,
     rules: g.detectedRules,
     maxChips: 3,
@@ -181,7 +181,7 @@ export function renderBentoSvg(
   const rightX = leftX + leftW + gap; // 314
   const rightTotalW = width - padX - rightX; // 508
   const topTileW = (rightTotalW - gap) / 2; // 248
-  const topTileH = 92;
+  const topTileH = 102;
 
   const candidates = buildBentoCandidates(profile);
   const activeCandidates = candidates
@@ -209,16 +209,16 @@ export function renderBentoSvg(
     <g class="settle d${idx + 2}" transform="translate(${tx}, ${gridY})">
       <rect x="0" y="0" width="${topTileW}" height="${topTileH}" rx="6" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="1"/>
       <rect x="0" y="0" width="${topTileW}" height="3" rx="1.5" fill="${accent.fg}"/>
-      <text x="14" y="24" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">${escapeXml(tile.label)}</text>
-      <text x="14" y="58" class="mono" font-size="26" font-weight="700" fill="${theme.textPrimary}">${escapeXml(tile.value)}</text>
-      <text x="14" y="78" class="mono" font-size="9.5" fill="${accent.fg}">${escapeXml(truncateMono(tile.sublabel, 32))}</text>
+      <text x="14" y="26" class="mono" font-size="11" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">${escapeXml(tile.label)}</text>
+      <text x="14" y="63" class="mono" font-size="28" font-weight="700" fill="${theme.textPrimary}">${escapeXml(tile.value)}</text>
+      <text x="14" y="86" class="mono" font-size="11" fill="${accent.fg}">${escapeXml(truncateMono(tile.sublabel, 28))}</text>
     </g>`;
     })
     .join("");
 
   // Bottom Wide Tile: Verified Signals (dynamically promotes remaining active signals)
-  const botY = gridY + topTileH + gap; // 150
-  const botH = leftH - topTileH - gap; // 94
+  const botY = gridY + topTileH + gap; // 164
+  const botH = leftH - topTileH - gap; // 108
 
   const remainingActive = activeCandidates.filter((c) => !topKeys.has(c.key));
   const v = profile.verification;
@@ -249,20 +249,22 @@ export function renderBentoSvg(
   }
 
   const colW = (rightTotalW - 28) / Math.max(1, signalItems.length);
+  const maxSubUnits =
+    signalItems.length === 1 ? 42 : signalItems.length === 2 ? 26 : 19;
   const signalsSvg = signalItems
     .map((sig, idx) => {
       const sx = rightX + 14 + idx * colW;
       const accent = getAccentColor(theme, sig.accent);
       const divider =
         idx > 0
-          ? `<line x1="${(sx - 8).toFixed(1)}" y1="${botY + 34}" x2="${(sx - 8).toFixed(1)}" y2="${botY + 76}" stroke="${theme.borderMuted}" stroke-width="1"/>`
+          ? `<line x1="${(sx - 8).toFixed(1)}" y1="${botY + 38}" x2="${(sx - 8).toFixed(1)}" y2="${botY + 88}" stroke="${theme.borderMuted}" stroke-width="1"/>`
           : "";
       return `
       ${divider}
       <g class="settle d${Math.min(5, idx + 3)}">
-        <text x="${sx.toFixed(1)}" y="${botY + 42}" class="mono" font-size="8.8" font-weight="700" fill="${theme.textMuted}" letter-spacing="0.4">${escapeXml(sig.label)}</text>
-        <text x="${sx.toFixed(1)}" y="${botY + 62}" class="mono" font-size="16" font-weight="700" fill="${theme.textPrimary}">${escapeXml(sig.value)}</text>
-        <text x="${sx.toFixed(1)}" y="${botY + 76}" class="mono" font-size="8.8" fill="${accent.fg}">${escapeXml(truncateMono(sig.sublabel, 22))}</text>
+        <text x="${sx.toFixed(1)}" y="${botY + 48}" class="mono" font-size="10" font-weight="700" fill="${theme.textMuted}" letter-spacing="0.4">${escapeXml(sig.label)}</text>
+        <text x="${sx.toFixed(1)}" y="${botY + 71}" class="mono" font-size="18" font-weight="700" fill="${theme.textPrimary}">${escapeXml(sig.value)}</text>
+        <text x="${sx.toFixed(1)}" y="${botY + 88}" class="mono" font-size="10" fill="${accent.fg}">${escapeXml(truncateMono(sig.sublabel, maxSubUnits))}</text>
       </g>`;
     })
     .join("");
@@ -306,8 +308,8 @@ export function renderBentoSvg(
 
   <!-- Header -->
   <g class="settle d1">
-    <circle cx="${padX + 5}" cy="22" r="3.5" fill="${theme.emerald}"/>
-    <text x="${padX + 15}" y="26.5" class="sans" font-size="14" font-weight="700" fill="${theme.textPrimary}">${escapeXml(displayName)}<tspan dx="8" class="mono" font-size="11" font-weight="600" fill="${theme.cyan}">${escapeXml(handle)}</tspan></text>
+    <circle cx="${padX + 5}" cy="24" r="3.5" fill="${theme.emerald}"/>
+    <text x="${padX + 16}" y="29" class="sans" font-size="16" font-weight="700" fill="${theme.textPrimary}">${escapeXml(displayName)}<tspan dx="8" class="mono" font-size="12.5" font-weight="600" fill="${theme.cyan}">${escapeXml(handle)}</tspan></text>
     ${headerMetaSvg}
   </g>
   ${gpgSvg}
@@ -315,8 +317,8 @@ export function renderBentoSvg(
   <!-- Left Tall Tile: Guardrails Donut -->
   <g class="settle d2">
     <rect x="${leftX}" y="${gridY}" width="${leftW}" height="${leftH}" rx="6" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="1"/>
-    <text x="${leftX + 14}" y="${gridY + 22}" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">GUARDRAILS</text>
-    <text x="${leftX + leftW - 14}" y="${gridY + 22}" text-anchor="end" class="mono" font-size="9.5" font-weight="700" fill="${donutColor}">${g.guardrailedRepos}/${g.inspectedRepos} REPOS</text>
+    <text x="${leftX + 14}" y="${gridY + 25}" class="mono" font-size="11" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">GUARDRAILS</text>
+    <text x="${leftX + leftW - 14}" y="${gridY + 25}" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="${donutColor}">${g.guardrailedRepos}/${g.inspectedRepos} REPOS</text>
 
     <!-- Donut Ring -->
     <circle cx="${donutCx}" cy="${donutCy}" r="${donutR}" fill="none" stroke="${theme.bgSubtle}" stroke-width="10"/>
@@ -325,11 +327,11 @@ export function renderBentoSvg(
         ? `<circle cx="${donutCx}" cy="${donutCy}" r="${donutR}" fill="none" stroke="${donutColor}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}" transform="rotate(-90 ${donutCx} ${donutCy})"/>`
         : ""
     }
-    <text x="${donutCx}" y="${donutCy - 2}" text-anchor="middle" dominant-baseline="central" class="mono" font-size="18" font-weight="700" fill="${theme.textPrimary}">${pct}%</text>
-    <text x="${donutCx}" y="${donutCy + 14}" text-anchor="middle" class="mono" font-size="8" font-weight="600" fill="${theme.textMuted}" letter-spacing="0.6">COVERED</text>
+    <text x="${donutCx}" y="${donutCy - 3}" text-anchor="middle" dominant-baseline="central" class="mono" font-size="19" font-weight="700" fill="${theme.textPrimary}">${pct}%</text>
+    <text x="${donutCx}" y="${donutCy + 15}" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="${theme.textMuted}" letter-spacing="0.5">COVERED</text>
 
-    <text x="${donutCx}" y="${gridY + 146}" text-anchor="middle" class="mono" font-size="9.5" fill="${theme.textSecondary}">${escapeXml(leftBreakdown)}</text>
-    <line x1="${leftX + 14}" y1="${gridY + 156}" x2="${leftX + leftW - 14}" y2="${gridY + 156}" stroke="${theme.borderMuted}" stroke-width="1"/>
+    <text x="${donutCx}" y="${gridY + 162}" text-anchor="middle" class="mono" font-size="10.5" fill="${theme.textSecondary}">${escapeXml(leftBreakdown)}</text>
+    <line x1="${leftX + 14}" y1="${gridY + 174}" x2="${leftX + leftW - 14}" y2="${gridY + 174}" stroke="${theme.borderMuted}" stroke-width="1"/>
     ${leftChips}
   </g>
 
@@ -339,9 +341,9 @@ export function renderBentoSvg(
   <!-- Right Bottom Wide Tile: Verified Signals -->
   <g class="settle d3">
     <rect x="${rightX}" y="${botY}" width="${rightTotalW}" height="${botH}" rx="6" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="1"/>
-    <text x="${rightX + 14}" y="${botY + 21}" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">VERIFIED SIGNALS</text>
-    <text x="${rightX + rightTotalW - 14}" y="${botY + 21}" text-anchor="end" class="mono" font-size="8.5" fill="${theme.textMuted}">${escapeXml(statusShort)}</text>
-    <line x1="${rightX + 14}" y1="${botY + 29}" x2="${rightX + rightTotalW - 14}" y2="${botY + 29}" stroke="${theme.borderMuted}" stroke-width="1"/>
+    <text x="${rightX + 14}" y="${botY + 23}" class="mono" font-size="11" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">VERIFIED SIGNALS</text>
+    <text x="${rightX + rightTotalW - 14}" y="${botY + 23}" text-anchor="end" class="mono" font-size="10" fill="${theme.textMuted}">${escapeXml(statusShort)}</text>
+    <line x1="${rightX + 14}" y1="${botY + 33}" x2="${rightX + rightTotalW - 14}" y2="${botY + 33}" stroke="${theme.borderMuted}" stroke-width="1"/>
     ${signalsSvg}
     ${miniBarSvg}
   </g>
