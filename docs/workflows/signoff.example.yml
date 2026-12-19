@@ -1,0 +1,58 @@
+# Full reference workflow for Signoff
+# Save as `.github/workflows/signoff.yml` in your `<username>/<username>` profile repository.
+# For minimal Zero-Config setup, you only need `auto_commit: "true"`.
+
+name: Update Signoff Profile
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # Daily at 00:00 UTC
+  workflow_dispatch:    # Allow manual run from the Actions tab
+
+permissions:
+  contents: write       # Required for auto_commit: "true"
+  # models: read        # Uncomment if enabling ai_classifier: "true"
+
+jobs:
+  signoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: meowbutlerdev/signoff@v1
+        with:
+          # Automatically commit & push generated SVGs and README.md
+          auto_commit: "true"
+
+          # Optional: layout preset — telemetry (default), bento, passport, terminal, or full
+          # layout: "telemetry"
+
+          # Optional: append audit-log below compact 1-card layouts (ignored for full)
+          # include_audit_log: "false"
+
+          # Optional: split audit-log into clickable per-row links (default: true)
+          # clickable_audit_log: "true"
+
+          # Optional: where to display audited period (card,hero,ledger,signoff,readme) or "none"
+          # period_display: "card"
+
+          # Optional: select a subset of modules when layout is "full"
+          # modules: "hero,ledger,audit-log,signoff"
+
+          # Optional: number of audit-log rows (1-10, default: 5)
+          # audit_log_limit: "5"
+
+          # Optional: aggregation window in months (default: 12) or "all"
+          # lookback_months: "12"
+
+          # Optional: include private repo/org counts (private titles & tags are NEVER exposed)
+          # github_token: ${{ secrets.GH_PAT }}
+          # has_pat: "true"
+          # include_private_stats: "true"
+
+          # Optional: opt-in GitHub Models AI classifier for ambiguous public commits
+          # ai_classifier: "true"
+          # ai_model: "openai/gpt-4o-mini"
+
+          # Optional: keep existing SVGs if GitHub API is temporarily unavailable (default: true)
+          # preserve_on_error: "true"
