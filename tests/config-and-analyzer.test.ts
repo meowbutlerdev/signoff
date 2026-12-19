@@ -1,0 +1,618 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  getDefaultPeriodDisplay,
+  loadConfig,
+  parseLayout,
+  parseLookbackMonths,
+  parsePeriodDisplayInput,
+  resolveGitHubToken,
+} from "../src/config/loader.js";
+import { analyzeProfile } from "../src/github/analyzer.js";
+import {
+  detectRepoGuardrailRules,
+  detectRepoGuardrails,
+  formatAuditRepoLabel,
+  isLocalVerifiedSignature,
+} from "../src/github/fetcher.js";
+import { getPreviewRawData } from "../src/preview/mock-data.js";
+import {
+  ALL_AUDIT_SOURCES,
+  ALL_MODULES,
+  DEFAULT_PERIOD_DISPLAY_COMPACT,
+  DEFAULT_VERIFICATION_STATUSES,
+  type ProfileConfig,
+} from "../src/types.js";
+
+function makeBaseConfig(overrides: Partial<ProfileConfig> = {}): ProfileConfig {
+  return {
+    username: "test-dev",
+    statusText: "AUDITING PRODUCTION",
+    layout: "telemetry",
+    includeAuditLog: false,
+    clickableAuditLog: true,
+    periodDisplay: [...DEFAULT_PERIOD_DISPLAY_COMPACT],
+    outputDir: "assets/signoff",
+    readmePath: "README.md",
+    hasPat: false,
+    includePrivateStats: false,
+    lookbackMonths: 12,
+    dryRun: true,
+    preserveOnError: true,
+    autoCommit: false,
+    commitMessage: "chore(signoff): update verified engineering profile",
+    aiClassifier: false,
+    aiModel: "openai/gpt-4o-mini",
+    modules: [...ALL_MODULES],
+    auditLogLimit: 5,
+    auditLogSources: [...ALL_AUDIT_SOURCES],
+    showVerificationStatuses: [...DEFAULT_VERIFICATION_STATUSES],
+    statusLabels: {},
+    customBadges: [],
+    hardeningKeywords: [],
+    excludeKeywords: [],
+    adrLogs: [],
+    ...overrides,
+  };
+}
+
+describe("Config Loader & Token Resolution", () => {
+  it("parses lookback_months integers and 'all' with safe fallbacks", () => {
+    expect(parseLookbackMonths("24", 12)).toBe(24);
+    expect(parseLookbackMonths("all", 12)).toBe("all");
+    expect(parseLookbackMonths("ALL", 12)).toBe("all");
+    expect(parseLookbackMonths("0", 12)).toBe(12);
+    expect(parseLookbackMonths("-5", 12)).toBe(12);
+    expect(parseLookbackMonths("invalid", 12)).toBe(12);
+    expect(parseLookbackMonths(undefined, 18)).toBe(18);
+  });
+
+  it("detects user-scoped tokens (ghp_, github_pat_, gho_) vs default GITHUB_TOKEN", () => {
+    expect(resolveGitHubToken({ GH_PAT: "ghp_secret123" })).toEqual({
+      token: "ghp_secret123",
+      hasPat: true,
+    });
+    expect(resolveGitHubToken({ GITHUB_TOKEN: "gho_oauth456" })).toEqual({
+      token: "gho_oauth456",
+      hasPat: true,
+    });
+    expect(resolveGitHubToken({ GITHUB_TOKEN: "github_pat_fine789" })).toEqual({
+      token: "github_pat_fine789",
+      hasPat: true,
+    });
+    expect(resolveGitHubToken({ GITHUB_TOKEN: "ghs_actions_default" })).toEqual({
+      token: "ghs_actions_default",
+      hasPat: false,
+    });
+    // Explicit Action input takes precedence over ambient GH_PAT env var
+    expect(
+      resolveGitHubToken({
+        INPUT_GITHUB_TOKEN: "ghs_explicit_input",
+        GH_PAT: "ghp_ambient_env",
+      })
+    ).toEqual({
+      token: "ghs_explicit_input",
+      hasPat: false,
+    });
+    expect(resolveGitHubToken({})).toEqual({
+      token: "",
+      hasPat: false,
+    });
+  });
+
+  it("respects env inputs when loading defaults without profile.config.yml", () => {
+    const cfg = loadConfig({
+      cwd: "/tmp",
+      env: {
+        INPUT_USERNAME: "meowbutlerdev",
+        INPUT_LOOKBACK_MONTHS: "all",
+        INPUT_INCLUDE_PRIVATE_STATS: "true",
+        GITHUB_TOKEN: "gho_local_test",
+      },
+    });
+    expect(cfg.username).toBe("meowbutlerdev");
+    expect(cfg.lookbackMonths).toBe("all");
+    expect(cfg.includePrivateStats).toBe(true);
+    expect(cfg.hasPat).toBe(true);
+    expect(cfg.layout).toBe("telemetry");
+    expect(cfg.includeAuditLog).toBe(false);
+    expect(cfg.periodDisplay).toEqual(["card"]);
+  });
+
+  it("parses layout, include_audit_log, and period_display defaults and overrides", () => {
+    expect(parseLayout("bento", "telemetry")).toBe("bento");
+    expect(parseLayout("PASSPORT", "telemetry")).toBe("passport");
+    expect(parseLayout("invalid", "telemetry")).toBe("telemetry");
+    expect(getDefaultPeriodDisplay("full")).toEqual(["ledger", "readme"]);
+    expect(getDefaultPeriodDisplay("telemetry")).toEqual(["card"]);
+    expect(parsePeriodDisplayInput("none")).toEqual([]);
+    expect(parsePeriodDisplayInput("hero,ledger,readme")).toEqual([
+      "hero",
+      "ledger",
+      "readme",
+    ]);
+
+    const fullCfg = loadConfig({
+      cwd: "/tmp",
+      env: {
+        INPUT_LAYOUT: "full",
+      },
+    });
+    expect(fullCfg.layout).toBe("full");
+    expect(fullCfg.periodDisplay).toEqual(["ledger", "readme"]);
+
+    const hiddenPeriodCfg = loadConfig({
+      cwd: "/tmp",
+      env: {
+        INPUT_LAYOUT: "passport",
+        INPUT_INCLUDE_AUDIT_LOG: "true",
+        INPUT_PERIOD_DISPLAY: "none",
+      },
+    });
+    expect(hiddenPeriodCfg.layout).toBe("passport");
+    expect(hiddenPeriodCfg.includeAuditLog).toBe(true);
+    expect(hiddenPeriodCfg.periodDisplay).toEqual([]);
+  });
+
+  it("collects canonical guardrail rule chips from root and .github entries", () => {
+    expect(
+      detectRepoGuardrailRules(
+        new Set(["AGENTS.md", "CLAUDE.md", "tests"]),
+        new Set(["workflows", "copilot-instructions.md"])
+      )
+    ).toEqual([
+      "CI Workflows",
+      "Tests",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "copilot-instructions.md",
+    ]);
+  });
+
+  it("avoids false positives on standalone spec/ folders and detects multi-ecosystem test dirs & configs", () => {
+    expect(
+      detectRepoGuardrails(
+        new Set(["spec", "src", "README.md"]),
+        new Set(),
+        new Map([
+          ["spec", "tree"],
+          ["src", "tree"],
+          ["README.md", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["spec", "Gemfile", "lib"]),
+        new Set(),
+        new Map([
+          ["spec", "tree"],
+          ["Gemfile", "blob"],
+          ["lib", "tree"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["MyApp", "MyAppTests", "MyAppUITests"]),
+        new Set(),
+        new Map([
+          ["MyApp", "tree"],
+          ["MyAppTests", "tree"],
+          ["MyAppUITests", "tree"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["Sources", "Tests", "Package.swift"]),
+        new Set(),
+        new Map([
+          ["Sources", "tree"],
+          ["Tests", "tree"],
+          ["Package.swift", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["src", "vitest.config.ts", "package.json"]),
+        new Set(),
+        new Map([
+          ["src", "tree"],
+          ["vitest.config.ts", "blob"],
+          ["package.json", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["src", "pytest.ini"]),
+        new Set(),
+        new Map([
+          ["src", "tree"],
+          ["pytest.ini", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+  });
+
+  it("detects multi-provider CI configurations beyond GitHub Actions", () => {
+    expect(
+      detectRepoGuardrails(
+        new Set([".circleci", "src"]),
+        new Set(),
+        new Map([
+          [".circleci", "tree"],
+          ["src", "tree"],
+        ])
+      )
+    ).toEqual({ hasCi: true, hasTests: false, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["Jenkinsfile", "src"]),
+        new Set(),
+        new Map([
+          ["Jenkinsfile", "blob"],
+          ["src", "tree"],
+        ])
+      )
+    ).toEqual({ hasCi: true, hasTests: false, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set([".travis.yml"]),
+        new Set(),
+        new Map([[".travis.yml", "blob"]])
+      )
+    ).toEqual({ hasCi: true, hasTests: false, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set([".gitlab-ci.yml"]),
+        new Set(),
+        new Map([[".gitlab-ci.yml", "blob"]])
+      )
+    ).toEqual({ hasCi: true, hasTests: false, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["ci_scripts"]),
+        new Set(),
+        new Map([["ci_scripts", "tree"]])
+      )
+    ).toEqual({ hasCi: true, hasTests: false, hasAiGuardrail: false });
+  });
+
+  it("detects src/ nested tests (Java/Kotlin src/test, JS src/__tests__, Go *_test.go)", () => {
+    expect(
+      detectRepoGuardrails(
+        new Set(["src", "pom.xml"]),
+        new Set(),
+        new Map([
+          ["src", "tree"],
+          ["pom.xml", "blob"],
+        ]),
+        new Set(["main", "test"]),
+        new Map([
+          ["main", "tree"],
+          ["test", "tree"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["src", "go.mod"]),
+        new Set(),
+        new Map([
+          ["src", "tree"],
+          ["go.mod", "blob"],
+        ]),
+        new Set(["server.go", "server_test.go"]),
+        new Map([
+          ["server.go", "blob"],
+          ["server_test.go", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+  });
+
+  it("treats empty adr_logs[].url string as omitted instead of failing Zod validation", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "signoff-cfg-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, "profile.config.yml"),
+        [
+          "adr_logs:",
+          '  - title: "ADR-001: Keep empty URL safe"',
+          '    date: "2026-12"',
+          '    url: ""',
+        ].join("\n"),
+        "utf8"
+      );
+      const cfg = loadConfig({ cwd: tmpDir, env: {} });
+      expect(cfg.adrLogs).toHaveLength(1);
+      expect(cfg.adrLogs[0].url).toBeUndefined();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("lets profile.config.yml take effect when GitHub Action INPUT_* defaults are empty strings", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "signoff-yaml-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, "profile.config.yml"),
+        [
+          'username: "custom-user"',
+          'layout: "bento"',
+          "include_audit_log: true",
+          "clickable_audit_log: false",
+          'lookback_months: "all"',
+          "auto_commit: true",
+        ].join("\n"),
+        "utf8"
+      );
+
+      // Simulates GitHub Actions runtime injecting empty-string defaults from action.yml
+      const cfg = loadConfig({
+        cwd: tmpDir,
+        env: {
+          GITHUB_REPOSITORY_OWNER: "repo-owner",
+          INPUT_USERNAME: "",
+          INPUT_LAYOUT: "",
+          INPUT_INCLUDE_AUDIT_LOG: "",
+          INPUT_CLICKABLE_AUDIT_LOG: "",
+          INPUT_LOOKBACK_MONTHS: "",
+          INPUT_AUTO_COMMIT: "",
+        },
+      });
+      expect(cfg.username).toBe("custom-user");
+      expect(cfg.layout).toBe("bento");
+      expect(cfg.includeAuditLog).toBe(true);
+      expect(cfg.clickableAuditLog).toBe(false);
+      expect(cfg.lookbackMonths).toBe("all");
+      expect(cfg.autoCommit).toBe(true);
+
+      // Explicit non-empty workflow input still overrides profile.config.yml
+      const overridden = loadConfig({
+        cwd: tmpDir,
+        env: {
+          GITHUB_REPOSITORY_OWNER: "repo-owner",
+          INPUT_LAYOUT: "passport",
+          INPUT_LOOKBACK_MONTHS: "6",
+        },
+      });
+      expect(overridden.layout).toBe("passport");
+      expect(overridden.lookbackMonths).toBe(6);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects output_dir and readme_path values that escape the workspace", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "signoff-path-"));
+    try {
+      expect(() =>
+        loadConfig({
+          cwd: tmpDir,
+          env: { INPUT_OUTPUT_DIR: "../../outside" },
+        })
+      ).toThrow(/output_dir.*within the repository workspace/);
+
+      expect(() =>
+        loadConfig({
+          cwd: tmpDir,
+          env: { INPUT_README_PATH: "../outside.md" },
+        })
+      ).toThrow(/readme_path.*within the repository workspace/);
+
+      const safe = loadConfig({
+        cwd: tmpDir,
+        env: {
+          INPUT_OUTPUT_DIR: "./assets/custom",
+          INPUT_README_PATH: "docs/README.md",
+        },
+      });
+      expect(safe.outputDir).toBe("./assets/custom");
+      expect(safe.readmePath).toBe("docs/README.md");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
+  it("keeps SOLO BUILDER badge when a solo developer only self-merges PRs in personal repos", () => {
+    const raw = getPreviewRawData("solo");
+    raw.collaborator.prReviews = 0;
+    raw.collaborator.mergedPrs = 12;
+    raw.collaborator.externalMergedPrs = 0;
+
+    const profile = analyzeProfile(raw, makeBaseConfig({ username: raw.username }));
+    expect(profile.profileBadge).toBe("SOLO BUILDER · HARDENING");
+    expect(profile.kpis.some((k) => k.label === "MERGED PRs" && k.value === "12")).toBe(
+      true
+    );
+  });
+
+  it("promotes HYBRID badge when both collaboration and builder signals are active", () => {
+    const raw = getPreviewRawData("collaborator");
+    const profile = analyzeProfile(raw, makeBaseConfig({ username: raw.username }));
+    expect(profile.profileBadge).toBe("HYBRID · REVIEWER & BUILDER");
+    expect(profile.kpis).toHaveLength(4);
+    expect(profile.kpis[0].label).toBe("PR REVIEWS");
+    expect(profile.kpis[1].label).toBe("MERGED PRs");
+  });
+
+  it("formats custom lookback_months and private scope labels accurately", () => {
+    const raw = getPreviewRawData("solo");
+    raw.lookbackMonths = "all";
+    raw.includePrivateStats = true;
+    raw.periodStart = "2022-03-01";
+    raw.periodEnd = "2026-12-18";
+
+    const profile = analyzeProfile(
+      raw,
+      makeBaseConfig({
+        username: raw.username,
+        lookbackMonths: "all",
+        includePrivateStats: true,
+      })
+    );
+    expect(profile.periodLabel).toBe("ALL TIME · 2022.03–2026.12");
+    expect(profile.scopeLabel).toBe("PUBLIC + PRIVATE STATS");
+  });
+
+  it("reflects external/team vs personal repo breakdown in MERGED PRs sublabel", () => {
+    const mixed = getPreviewRawData("collaborator");
+    mixed.collaborator.mergedPrs = 18;
+    mixed.collaborator.externalMergedPrs = 12;
+    const mixedProfile = analyzeProfile(mixed, makeBaseConfig({ username: mixed.username }));
+    expect(
+      mixedProfile.kpis.find((k) => k.label === "MERGED PRs")?.sublabel
+    ).toBe("12 in team/OSS repos");
+
+    const allExternal = getPreviewRawData("collaborator");
+    allExternal.collaborator.mergedPrs = 10;
+    allExternal.collaborator.externalMergedPrs = 10;
+    const extProfile = analyzeProfile(
+      allExternal,
+      makeBaseConfig({ username: allExternal.username })
+    );
+    expect(
+      extProfile.kpis.find((k) => k.label === "MERGED PRs")?.sublabel
+    ).toBe("all in team/OSS repos");
+
+    const personalOnly = getPreviewRawData("solo");
+    personalOnly.collaborator.mergedPrs = 7;
+    personalOnly.collaborator.externalMergedPrs = 0;
+    const personalProfile = analyzeProfile(
+      personalOnly,
+      makeBaseConfig({ username: personalOnly.username })
+    );
+    expect(
+      personalProfile.kpis.find((k) => k.label === "MERGED PRs")?.sublabel
+    ).toBe("in personal repos");
+  });
+
+  it("detects expanded AI guardrail files in root and .github directories", () => {
+    expect(
+      detectRepoGuardrails(
+        new Set(["README.md"]),
+        new Set(["copilot-instructions.md"])
+      )
+    ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: true });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["GEMINI.md", "tests"]),
+        new Set(["workflows"])
+      )
+    ).toEqual({ hasCi: true, hasTests: true, hasAiGuardrail: true });
+
+    expect(
+      detectRepoGuardrails(new Set([".windsurfrules"]), new Set())
+    ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: true });
+
+    expect(
+      detectRepoGuardrails(new Set([".clinerules"]), new Set())
+    ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: true });
+
+    expect(
+      detectRepoGuardrails(new Set(["src"]), new Set(["instructions"]))
+    ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: true });
+  });
+
+  it("displays substantive review ratio on PR REVIEWS card and falls back cleanly when 0 or absent", () => {
+    const active = getPreviewRawData("collaborator");
+    active.collaborator.substantiveReviewCount = 19;
+    active.collaborator.sampledReviewCount = 50;
+    active.collaborator.substantiveReviewRatio = 38;
+    const activeProfile = analyzeProfile(
+      active,
+      makeBaseConfig({ username: active.username })
+    );
+    expect(
+      activeProfile.kpis.find((k) => k.label === "PR REVIEWS")?.sublabel
+    ).toBe("38% changes/comments");
+
+    const approvalsOnly = getPreviewRawData("collaborator");
+    approvalsOnly.collaborator.substantiveReviewCount = 0;
+    approvalsOnly.collaborator.sampledReviewCount = 20;
+    approvalsOnly.collaborator.substantiveReviewRatio = 0;
+    const approvalsProfile = analyzeProfile(
+      approvalsOnly,
+      makeBaseConfig({ username: approvalsOnly.username })
+    );
+    expect(
+      approvalsProfile.kpis.find((k) => k.label === "PR REVIEWS")?.sublabel
+    ).toBe("peer & team reviews");
+  });
+
+  it("excludes GitHub Web UI auto-signed commits from local verified GPG/SSH signatures", () => {
+    expect(isLocalVerifiedSignature({ isValid: true, wasSignedByGitHub: false })).toBe(true);
+    expect(isLocalVerifiedSignature({ isValid: true })).toBe(true);
+    expect(isLocalVerifiedSignature({ isValid: true, wasSignedByGitHub: true })).toBe(false);
+    expect(isLocalVerifiedSignature({ isValid: false, wasSignedByGitHub: false })).toBe(false);
+    expect(isLocalVerifiedSignature(null)).toBe(false);
+  });
+
+  it("formats own repos as repo and external/org repos as owner/repo", () => {
+    expect(
+      formatAuditRepoLabel("signoff", "meowbutlerdev/signoff", "meowbutlerdev", "meowbutlerdev")
+    ).toBe("signoff");
+    expect(
+      formatAuditRepoLabel("next.js", "vercel/next.js", "vercel", "meowbutlerdev")
+    ).toBe("vercel/next.js");
+    expect(
+      formatAuditRepoLabel("core-api", "acme-org/core-api", undefined, "meowbutlerdev")
+    ).toBe("acme-org/core-api");
+  });
+
+  it("infers 3-state circular seal (verified, pending, offline) from live signals and fallback status", () => {
+    const verifiedRaw = getPreviewRawData("collaborator");
+    expect(
+      analyzeProfile(verifiedRaw, makeBaseConfig({ username: verifiedRaw.username })).stampState
+    ).toBe("verified");
+
+    const pendingRaw = getPreviewRawData("solo");
+    pendingRaw.collaborator = {
+      prReviews: 0,
+      mergedPrs: 0,
+      externalMergedPrs: 0,
+      totalCommits: 0,
+      ciPassRate: null,
+    };
+    pendingRaw.solo = {
+      ...pendingRaw.solo,
+      ciChecksPassed: 0,
+      ciChecksTotal: 0,
+      shippedReleases: 0,
+      releaseReposCount: 0,
+      signedCommits: 0,
+      signedCommitsRatio: 0,
+      hardeningCommits: 0,
+      hardeningRatio: 0,
+      guardrailedReposCount: 0,
+      guardrailedReposRatio: 0,
+    };
+    expect(
+      analyzeProfile(pendingRaw, makeBaseConfig({ username: pendingRaw.username })).stampState
+    ).toBe("pending");
+
+    const offlineRaw = { ...verifiedRaw, isFallbackData: true };
+    expect(
+      analyzeProfile(offlineRaw, makeBaseConfig({ username: offlineRaw.username })).stampState
+    ).toBe("offline");
+  });
+});
