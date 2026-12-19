@@ -1,0 +1,92 @@
+name: "signoff — Engineering Audit & Sign-off Profile"
+description: "Zero-Config GitHub Action that generates unified engineering verification, guardrails, and audit timeline SVGs for your GitHub profile."
+author: "meowbutlerdev"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  github_token:
+    description: "GitHub token for GraphQL API access (defaults to github.token; optionally pass GH_PAT to include private contribution counts)."
+    required: false
+    default: ${{ github.token }}
+  username:
+    description: "Target GitHub username (defaults to profile.config.yml or repository owner)."
+    required: false
+    default: ""
+  config_path:
+    description: "Optional path to profile.config.yml."
+    required: false
+    default: "profile.config.yml"
+  output_dir:
+    description: "Directory where generated dark/light SVGs will be saved (default: assets/signoff)."
+    required: false
+    default: ""
+  readme_path:
+    description: "Path to README.md to update between SIGNOFF-PROFILE markers (default: README.md)."
+    required: false
+    default: ""
+  layout:
+    description: "Layout preset to render: telemetry (default, compact 1-card), bento, passport, terminal, or full (4-card dashboard)."
+    required: false
+    default: ""
+  include_audit_log:
+    description: "Append audit-log below compact 1-card layouts (telemetry, bento, passport, terminal). Ignored for full layout (default: false)."
+    required: false
+    default: ""
+  clickable_audit_log:
+    description: "Split audit-log into clickable per-row SVGs wrapped in GitHub commit/PR/release links (default: true). Set 'false' for a single static audit-log.svg."
+    required: false
+    default: ""
+  period_display:
+    description: "Comma-separated locations to display the audited period (card,hero,ledger,signoff,readme), or 'none' to hide everywhere. Defaults to 'card' for compact layouts and 'ledger,readme' for full."
+    required: false
+    default: ""
+  modules:
+    description: "Comma-separated list of modules to render when layout is 'full' (default: hero,ledger,audit-log,signoff)."
+    required: false
+    default: ""
+  audit_log_limit:
+    description: "Number of audit log entries to render (1-10, default: 5)."
+    required: false
+    default: ""
+  has_pat:
+    description: "Set to 'true' when passing a Personal Access Token."
+    required: false
+    default: "false"
+  include_private_stats:
+    description: "Include private repositories in numeric PR/CI/release/guardrail stats (default: false; requires PAT/gho token; private repo names & titles are NEVER exposed in audit-log.svg)."
+    required: false
+    default: ""
+  lookback_months:
+    description: "Aggregation window in months (default: 12), or 'all' for full account history."
+    required: false
+    default: ""
+  preserve_on_error:
+    description: "Keep existing SVGs intact instead of overwriting with fallback data if GitHub API fails (default: true)."
+    required: false
+    default: ""
+  auto_commit:
+    description: "Automatically git add, commit, and push updated SVGs and README.md (default: false)."
+    required: false
+    default: ""
+  commit_message:
+    description: "Commit message used when auto_commit is true (default: 'chore(signoff): update verified engineering profile')."
+    required: false
+    default: ""
+  ai_classifier:
+    description: "Opt-in GitHub Models AI classifier for ambiguous commits (default: false; uses GITHUB_TOKEN, no external API key)."
+    required: false
+    default: ""
+  ai_model:
+    description: "GitHub Models model ID when ai_classifier is true (default: openai/gpt-4o-mini)."
+    required: false
+    default: ""
+  dry_run:
+    description: "If 'true', generates SVGs without modifying README.md or committing."
+    required: false
+    default: "false"
+
+runs:
+  using: "node24"
+  main: "dist/index.cjs"
