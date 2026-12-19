@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Signoff — Interactive Profile Configurator</title>
+  <meta
+    name="description"
+    content="Interactive configurator for Signoff: preview Dark & Light engineering verification SVGs and copy your GitHub Actions workflow & profile.config.yml."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-title">Signoff</span>
+      <span class="brand-sub">Interactive Configurator</span>
+      <span class="mode-badge badge-mock" id="mode-badge">MOCK</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="segmented" role="group" aria-label="Preview Theme Mode">
+        <button type="button" data-theme-view="split" class="active">Split</button>
+        <button type="button" data-theme-view="dark">Dark</button>
+        <button type="button" data-theme-view="light">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Configuration Controls">
+      <section class="group">
+        <h2>Data Source</h2>
+        <div class="pill-row" id="scenario-pills">
+          <button type="button" data-scenario="collaborator" class="active">Hybrid (GPG/SSH)</button>
+          <button type="button" data-scenario="solo">Solo Builder</button>
+          <button type="button" data-scenario="live" id="btn-live-mode" class="hidden">Live (GitHub)</button>
+        </div>
+        <div class="live-box hidden" id="live-controls">
+          <div class="live-input-row">
+            <input type="text" id="live-username" placeholder="GitHub username" aria-label="GitHub username" />
+            <button type="button" id="btn-live-load" class="mini-btn">Load</button>
+            <button type="button" id="btn-live-refresh" class="mini-btn" title="Bypass 2m cache">↻</button>
+          </div>
+          <p class="hint-text" id="live-status-text"></p>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Layout</h2>
+        <div class="pill-row" id="layout-pills">
+          <button type="button" data-layout="telemetry" class="active">telemetry</button>
+          <button type="button" data-layout="bento">bento</button>
+          <button type="button" data-layout="passport">passport</button>
+          <button type="button" data-layout="terminal">terminal</button>
+          <button type="button" data-layout="full">full</button>
+        </div>
+      </section>
+
+      <section class="group hidden" id="full-modules-options">
+        <h2>Full Layout Modules</h2>
+        <div class="checkbox-grid">
+          <label class="toggle"><input type="checkbox" data-module="hero" checked /><span>hero</span></label>
+          <label class="toggle"><input type="checkbox" data-module="ledger" checked /><span>ledger</span></label>
+          <label class="toggle"><input type="checkbox" data-module="audit-log" checked /><span>audit-log</span></label>
+          <label class="toggle"><input type="checkbox" data-module="signoff" checked /><span>signoff</span></label>
+        </div>
+      </section>
+
+      <section class="group" id="audit-log-section">
+        <h2>Audit Log</h2>
+        <label class="toggle" id="compact-audit-toggle">
+          <input type="checkbox" id="opt-include-audit" />
+          <span>Append <code>audit-log</code> below card</span>
+        </label>
+        <div id="audit-log-details" class="hidden">
+          <label class="toggle">
+            <input type="checkbox" id="opt-clickable-audit" checked />
+            <span>Clickable per-row links</span>
+          </label>
+          <div class="field-row">
+            <label for="opt-audit-limit">Rows: <strong id="audit-limit-val">5</strong></label>
+            <input type="range" id="opt-audit-limit" min="1" max="10" value="5" />
+          </div>
+          <div class="field-row">
+            <label>Sources</label>
+            <div class="source-pills">
+              <label class="toggle"><input type="checkbox" data-source="adr" checked /><span>adr</span></label>
+              <label class="toggle"><input type="checkbox" data-source="review" checked /><span>review</span></label>
+              <label class="toggle"><input type="checkbox" data-source="pr" checked /><span>pr</span></label>
+              <label class="toggle"><input type="checkbox" data-source="release" checked /><span>release</span></label>
+              <label class="toggle"><input type="checkbox" data-source="commit" checked /><span>commit</span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h2>Window &amp; Scope</h2>
+        <div class="field-row">
+          <label for="opt-lookback">Lookback window</label>
+          <select id="opt-lookback">
+            <option value="12" selected>12 months (default)</option>
+            <option value="6">6 months</option>
+            <option value="24">24 months</option>
+            <option value="all">All time</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="opt-period">Period display</label>
+          <select id="opt-period">
+            <option value="default" selected>Layout default</option>
+            <option value="card">card</option>
+            <option value="card,readme">card + readme</option>
+            <option value="ledger,readme">ledger + readme</option>
+            <option value="none">none (hide)</option>
+          </select>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="opt-private-stats" />
+          <span>Include private stats (<code>GH_PAT</code>)</span>
+        </label>
+        <p class="hint-text hidden" id="private-stats-note">
+          Simulated private repo counts added — private titles &amp; tags remain strictly excluded from <code>audit-log</code>.
+        </p>
+      </section>
+
+      <section class="group">
+        <h2>Identity Overrides</h2>
+        <div class="field-row">
+          <label for="opt-title">Display Name (optional)</label>
+          <input type="text" id="opt-title" placeholder="Default: GitHub display name" maxlength="80" />
+        </div>
+        <div class="field-row hidden" id="bio-field-row">
+          <label for="opt-bio">Bio (full layout hero)</label>
+          <textarea id="opt-bio" rows="2" placeholder="Default: GitHub profile bio" maxlength="160"></textarea>
+        </div>
+        <div class="field-row">
+          <label for="opt-status">Status Text</label>
+          <input type="text" id="opt-status" value="AUDITING PRODUCTION" maxlength="60" />
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="group-header">
+          <h2>Accent Colors</h2>
+          <button type="button" id="reset-colors" class="text-btn">Reset</button>
+        </div>
+        <div class="preset-row" id="color-presets">
+          <button type="button" data-preset="github" class="active">GitHub</button>
+          <button type="button" data-preset="nord">Nord</button>
+          <button type="button" data-preset="tokyo">Tokyo</button>
+          <button type="button" data-preset="catppuccin">Catppuccin</button>
+          <button type="button" data-preset="mono">Mono</button>
+        </div>
+        <div class="color-grid">
+          <label class="color-item">
+            <span>emerald</span>
+            <input type="color" id="color-emerald" value="#3FB950" />
+          </label>
+          <label class="color-item">
+            <span>cyan</span>
+            <input type="color" id="color-cyan" value="#58A6FF" />
+          </label>
+          <label class="color-item">
+            <span>amber</span>
+            <input type="color" id="color-amber" value="#D29922" />
+          </label>
+          <label class="color-item">
+            <span>crimson</span>
+            <input type="color" id="color-crimson" value="#F85149" />
+          </label>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main-area">
+      <div class="notice-banner hidden" id="notice-banner"></div>
+      <section class="preview-grid view-split" id="preview-grid" aria-label="SVG Preview">
+        <div class="preview-pane pane-dark" id="pane-dark">
+          <div class="pane-label">GITHUB DARK MODE (#0D1117)</div>
+          <div class="svg-stack" id="svg-dark"></div>
+          <div class="readme-caption hidden" id="caption-dark"></div>
+        </div>
+        <div class="preview-pane pane-light" id="pane-light">
+          <div class="pane-label">GITHUB LIGHT MODE (#FFFFFF)</div>
+          <div class="svg-stack" id="svg-light"></div>
+          <div class="readme-caption hidden" id="caption-light"></div>
+        </div>
+      </section>
+
+      <section class="code-panel" aria-label="Generated Configuration Snippets">
+        <div class="code-header">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-code-tab="workflow" class="active">.github/workflows/signoff.yml</button>
+            <button type="button" role="tab" data-code-tab="config" id="tab-config">
+              profile.config.yml
+              <span class="req-dot hidden" id="config-req-dot" title="Some selected options require profile.config.yml">●</span>
+            </button>
+            <button type="button" role="tab" data-code-tab="readme">README.md</button>
+          </div>
+          <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+        </div>
+        <pre><code id="code-output"></code></pre>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="link-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
