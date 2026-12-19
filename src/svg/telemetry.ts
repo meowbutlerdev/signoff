@@ -142,12 +142,12 @@ export function renderTelemetrySvg(
 ): string {
   const theme = getTheme(mode, profile.colors);
   const width = LAYOUT_WIDTHS.telemetry; // 800
-  const height = 220;
+  const height = 246;
   const padX = 20;
 
   const showPeriod = profile.periodDisplay.includes("card");
   const handle = `@${profile.username}`;
-  const statusShort = truncateMono(profile.statusText.toUpperCase(), 22);
+  const statusShort = truncateMono(profile.statusText.toUpperCase(), 20);
 
   // Header right elements: [✓ GPG/SSH] stamp + optional period label
   let rightCursor = width - padX;
@@ -157,7 +157,7 @@ export function renderTelemetrySvg(
       rightX: rightCursor,
       y: 13,
       theme,
-      height: 20,
+      height: 22,
     });
     gpgSvg = stamp.svg;
     rightCursor -= stamp.width + 10;
@@ -172,25 +172,25 @@ export function renderTelemetrySvg(
       : "";
 
   const headerMetaSvg = periodMeta
-    ? `<text x="${rightCursor}" y="26.5" text-anchor="end" class="mono" font-size="9.5" fill="${theme.textMuted}">${escapeXml(periodMeta)}</text>`
+    ? `<text x="${rightCursor}" y="28" text-anchor="end" class="mono" font-size="10.5" fill="${theme.textMuted}">${escapeXml(periodMeta)}</text>`
     : "";
 
-  const metaWidth = periodMeta ? measureMonoPx(periodMeta, 9.5) + 16 : 0;
-  const handleWidth = measureMonoPx(handle, 11) + 12;
-  const availNamePx = rightCursor - metaWidth - (padX + 15) - handleWidth - 12;
-  const maxNameUnits = Math.max(16, Math.floor(availNamePx / (14 * 0.62)));
+  const metaWidth = periodMeta ? measureMonoPx(periodMeta, 10.5) + 16 : 0;
+  const handleWidth = measureMonoPx(handle, 12.5) + 12;
+  const availNamePx = rightCursor - metaWidth - (padX + 16) - handleWidth - 12;
+  const maxNameUnits = Math.max(14, Math.floor(availNamePx / (16 * 0.62)));
   const displayName = truncateMono(profile.displayName, maxNameUnits);
 
   // Left Panel: Guardrail Coverage
   const leftX = padX;
-  const leftY = 52;
+  const leftY = 54;
   const leftW = 368;
-  const leftH = 104;
+  const leftH = 120;
   const g = profile.guardrails;
   const barX = leftX + 14;
-  const barY = leftY + 34;
+  const barY = leftY + 38;
   const barW = leftW - 28; // 340
-  const barH = 8;
+  const barH = 9;
   const fillW = Math.max(
     g.coverageRatio > 0 ? 6 : 0,
     Math.round((Math.min(100, g.coverageRatio) / 100) * barW)
@@ -205,7 +205,7 @@ export function renderTelemetrySvg(
   const guardrailBreakdown = `CI ${g.reposWithCi}/${g.inspectedRepos} · Tests ${g.reposWithTests}/${g.inspectedRepos} · AI Rules ${g.reposWithAiGuardrails}/${g.inspectedRepos}`;
   const chipsSvg = renderRuleChips({
     x: barX,
-    y: leftY + 74,
+    y: leftY + 86,
     maxWidth: barW,
     rules: g.detectedRules,
     maxChips: 4,
@@ -214,37 +214,37 @@ export function renderTelemetrySvg(
 
   // Right Panel: Verification & Shipping (4-row dynamic promotion)
   const rightX = leftX + leftW + 14; // 402
-  const rightY = 52;
+  const rightY = 54;
   const rightW = width - padX - rightX; // 378
-  const rightH = 104;
+  const rightH = 120;
   const rows = selectVerificationRows(profile);
 
   const rowsSvg = rows
     .map((row, idx) => {
-      const ry = rightY + 37 + idx * 18.5;
+      const ry = rightY + 42 + idx * 21.5;
       const accent = getAccentColor(theme, row.accent);
-      const valX = rightX + 150;
-      const detailText = truncateMono(row.detail, 24);
+      const valX = rightX + 162;
+      const detailText = truncateMono(row.detail, 21);
       return `
       <g class="settle d${Math.min(5, idx + 2)}">
-        <circle cx="${rightX + 18}" cy="${ry - 3}" r="3" fill="${accent.fg}"/>
-        <text x="${rightX + 28}" y="${ry}" class="mono" font-size="10" font-weight="600" fill="${theme.textPrimary}">${escapeXml(truncateMono(row.label, 17))}</text>
-        <text x="${valX}" y="${ry}" class="mono" font-size="10.5" font-weight="700" fill="${accent.fg}">${escapeXml(row.value)}</text>
-        <text x="${rightX + rightW - 14}" y="${ry}" text-anchor="end" class="mono" font-size="9.2" fill="${theme.textMuted}">${escapeXml(detailText)}</text>
+        <circle cx="${rightX + 18}" cy="${ry - 3.5}" r="3" fill="${accent.fg}"/>
+        <text x="${rightX + 28}" y="${ry}" class="mono" font-size="11" font-weight="600" fill="${theme.textPrimary}">${escapeXml(truncateMono(row.label, 17))}</text>
+        <text x="${valX}" y="${ry}" class="mono" font-size="11.5" font-weight="700" fill="${accent.fg}">${escapeXml(row.value)}</text>
+        <text x="${rightX + rightW - 14}" y="${ry}" text-anchor="end" class="mono" font-size="10.2" fill="${theme.textMuted}">${escapeXml(detailText)}</text>
       </g>`;
     })
     .join("");
 
   // Bottom Strip: Code Hygiene Stacked Bar
-  const botY = 166;
+  const botY = 186;
   const botW = width - padX * 2; // 760
-  const botH = 40;
+  const botH = 44;
   const mixClipId = `telemetry-hygiene-${mode}`;
   const segs = profile.workMixSegments;
   const mixTotal = profile.workMixTotal;
-  const mixBarX = padX + 110;
-  const mixBarY = botY + 15;
-  const mixBarW = 240;
+  const mixBarX = padX + 124;
+  const mixBarY = botY + 17;
+  const mixBarW = 220;
   const mixBarH = 10;
 
   let mixBarSvg = "";
@@ -252,7 +252,7 @@ export function renderTelemetrySvg(
 
   if (segs.length === 0 || mixTotal === 0) {
     mixBarSvg = `<rect x="${mixBarX}" y="${mixBarY}" width="${mixBarW}" height="${mixBarH}" rx="4" fill="${theme.bgSubtle}" stroke="${theme.border}" stroke-width="0.7"/>`;
-    mixLegendSvg = `<text x="${mixBarX + mixBarW + 16}" y="${botY + 23.5}" class="mono" font-size="9.2" fill="${theme.textMuted}">No audited hygiene signals recorded yet</text>`;
+    mixLegendSvg = `<text x="${mixBarX + mixBarW + 16}" y="${botY + 25.5}" class="mono" font-size="10.2" fill="${theme.textMuted}">No audited hygiene signals recorded yet</text>`;
   } else {
     const gap = 2;
     const usable = mixBarW - gap * Math.max(0, segs.length - 1);
@@ -287,11 +287,11 @@ export function renderTelemetrySvg(
     for (const seg of segs) {
       const accent = getAccentColor(theme, seg.accent);
       const itemLabel = `${shortLabels[seg.label] ?? seg.label} ${seg.percent}%`;
-      const itemW = 12 + measureMonoPx(itemLabel, 9.2) + 12;
+      const itemW = 12 + measureMonoPx(itemLabel, 10.2) + 12;
       if (lx + itemW > maxLegendX && legendParts.length > 0) break;
       legendParts.push(
-        `<circle cx="${lx + 4}" cy="${botY + 20}" r="3.5" fill="${accent.fg}"/>` +
-          `<text x="${lx + 12}" y="${botY + 23.2}" class="mono" font-size="9.2" font-weight="600" fill="${theme.textSecondary}">${escapeXml(itemLabel)}</text>`
+        `<circle cx="${lx + 4}" cy="${botY + 22}" r="3.5" fill="${accent.fg}"/>` +
+          `<text x="${lx + 12}" y="${botY + 25.5}" class="mono" font-size="10.2" font-weight="600" fill="${theme.textSecondary}">${escapeXml(itemLabel)}</text>`
       );
       lx += itemW;
     }
@@ -309,38 +309,38 @@ export function renderTelemetrySvg(
 
   <!-- Header -->
   <g class="settle d1">
-    <circle cx="${padX + 5}" cy="23" r="3.5" fill="${theme.emerald}"/>
-    <text x="${padX + 15}" y="27.5" class="sans" font-size="14" font-weight="700" fill="${theme.textPrimary}">${escapeXml(displayName)}<tspan dx="8" class="mono" font-size="11" font-weight="600" fill="${theme.cyan}">${escapeXml(handle)}</tspan></text>
+    <circle cx="${padX + 5}" cy="24" r="3.5" fill="${theme.emerald}"/>
+    <text x="${padX + 16}" y="29" class="sans" font-size="16" font-weight="700" fill="${theme.textPrimary}">${escapeXml(displayName)}<tspan dx="8" class="mono" font-size="12.5" font-weight="600" fill="${theme.cyan}">${escapeXml(handle)}</tspan></text>
     ${headerMetaSvg}
   </g>
   ${gpgSvg}
-  <line x1="${padX}" y1="43" x2="${width - padX}" y2="43" stroke="${theme.borderMuted}" stroke-width="1"/>
+  <line x1="${padX}" y1="45" x2="${width - padX}" y2="45" stroke="${theme.borderMuted}" stroke-width="1"/>
 
   <!-- Left Card: Guardrail Coverage -->
   <g class="settle d2">
     <rect x="${leftX}" y="${leftY}" width="${leftW}" height="${leftH}" rx="6" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="1"/>
-    <text x="${barX}" y="${leftY + 22}" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">GUARDRAIL COVERAGE</text>
-    <text x="${leftX + leftW - 14}" y="${leftY + 22}" text-anchor="end" class="mono" font-size="10.5" font-weight="700" fill="${covColor}">${g.coverageRatio}% (${g.guardrailedRepos}/${g.inspectedRepos})</text>
+    <text x="${barX}" y="${leftY + 24}" class="mono" font-size="11" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">GUARDRAIL COVERAGE</text>
+    <text x="${leftX + leftW - 14}" y="${leftY + 24}" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="${covColor}">${g.coverageRatio}% (${g.guardrailedRepos}/${g.inspectedRepos})</text>
 
     <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="4" fill="${theme.bgSubtle}"/>
     ${fillW > 0 ? `<rect x="${barX}" y="${barY}" width="${fillW}" height="${barH}" rx="4" fill="${covColor}"/>` : ""}
 
-    <text x="${barX}" y="${leftY + 60}" class="mono" font-size="9.3" fill="${theme.textSecondary}">${escapeXml(guardrailBreakdown)}</text>
+    <text x="${barX}" y="${leftY + 69}" class="mono" font-size="10.5" fill="${theme.textSecondary}">${escapeXml(guardrailBreakdown)}</text>
     ${chipsSvg}
   </g>
 
   <!-- Right Card: Verification & Shipping -->
   <g class="settle d2">
     <rect x="${rightX}" y="${rightY}" width="${rightW}" height="${rightH}" rx="6" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="1"/>
-    <text x="${rightX + 14}" y="${rightY + 20}" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">VERIFICATION &amp; SHIPPING</text>
-    <text x="${rightX + rightW - 14}" y="${rightY + 20}" text-anchor="end" class="mono" font-size="8.5" fill="${theme.textMuted}">${escapeXml(statusShort)}</text>
+    <text x="${rightX + 14}" y="${rightY + 22}" class="mono" font-size="11" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">VERIFICATION &amp; SHIPPING</text>
+    <text x="${rightX + rightW - 14}" y="${rightY + 22}" text-anchor="end" class="mono" font-size="10" fill="${theme.textMuted}">${escapeXml(statusShort)}</text>
     ${rowsSvg}
   </g>
 
   <!-- Bottom Strip: Code Hygiene -->
   <g class="settle d4">
     <rect x="${padX}" y="${botY}" width="${botW}" height="${botH}" rx="6" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="1"/>
-    <text x="${padX + 14}" y="${botY + 23.5}" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">CODE HYGIENE</text>
+    <text x="${padX + 14}" y="${botY + 25.5}" class="mono" font-size="11" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">CODE HYGIENE</text>
     ${mixBarSvg}
     ${mixLegendSvg}
   </g>

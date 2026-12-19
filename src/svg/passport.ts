@@ -129,7 +129,7 @@ export function renderPassportSvg(
 ): string {
   const theme = getTheme(mode, profile.colors);
   const width = LAYOUT_WIDTHS.passport; // 760
-  const height = 240;
+  const height = 264;
   const padX = 20;
 
   const showPeriod = profile.periodDisplay.includes("card");
@@ -142,53 +142,53 @@ export function renderPassportSvg(
   if (profile.verification.hasLocalVerifiedSignature) {
     const stamp = renderGpgStampPill({
       rightX: rightCursor,
-      y: 16,
+      y: 15,
       theme,
-      height: 20,
+      height: 22,
     });
     gpgSvg = stamp.svg;
     rightCursor -= stamp.width + 8;
   }
 
-  const statusPillW = measureMonoPx(statusShort, 8.8) + 18;
+  const statusPillW = measureMonoPx(statusShort, 10) + 18;
   const statusPillX = rightCursor - statusPillW;
 
-  const handleWidth = measureMonoPx(handle, 11.5) + 12;
+  const handleWidth = measureMonoPx(handle, 12.5) + 12;
   const availNamePx = width - padX * 2 - handleWidth - 12;
-  const maxNameUnits = Math.max(22, Math.floor(availNamePx / (15.5 * 0.62)));
+  const maxNameUnits = Math.max(20, Math.floor(availNamePx / (16.5 * 0.62)));
   const displayName = truncateMono(profile.displayName, maxNameUnits);
 
   // Left Audit Table (5 structured rows)
   const tableX = padX;
-  const tableY = 58;
+  const tableY = 62;
   const tableW = 532;
-  const tableH = 162;
+  const tableH = 180;
   const rows = buildPassportRows(profile);
 
   const rowsSvg = rows
     .map((row, idx) => {
-      const ry = tableY + 24 + idx * 31;
+      const ry = tableY + 26 + idx * 34;
       const accent = getAccentColor(theme, row.accent);
       const divider =
         idx > 0
-          ? `<line x1="${tableX + 12}" y1="${ry - 16}" x2="${tableX + tableW - 12}" y2="${ry - 16}" stroke="${theme.borderMuted}" stroke-width="1"/>`
+          ? `<line x1="${tableX + 12}" y1="${ry - 18}" x2="${tableX + tableW - 12}" y2="${ry - 18}" stroke="${theme.borderMuted}" stroke-width="1"/>`
           : "";
       const dot = row.verified
-        ? `<circle cx="${tableX + 18}" cy="${ry - 3}" r="3.5" fill="${accent.fg}"/>`
-        : `<circle cx="${tableX + 18}" cy="${ry - 3}" r="3.5" fill="none" stroke="${theme.border}" stroke-width="1.2"/>`;
+        ? `<circle cx="${tableX + 18}" cy="${ry - 3.5}" r="3.5" fill="${accent.fg}"/>`
+        : `<circle cx="${tableX + 18}" cy="${ry - 3.5}" r="3.5" fill="none" stroke="${theme.border}" stroke-width="1.2"/>`;
       return `
       ${divider}
       <g class="settle d${Math.min(5, idx + 1)}">
         ${dot}
-        <text x="${tableX + 30}" y="${ry}" class="mono" font-size="9.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.5">${escapeXml(row.key)}</text>
-        <text x="${tableX + 122}" y="${ry}" class="mono" font-size="9.8" font-weight="500" fill="${theme.textPrimary}">${escapeXml(truncateMono(row.value, 53))}</text>
+        <text x="${tableX + 30}" y="${ry}" class="mono" font-size="10.5" font-weight="700" fill="${theme.textSecondary}" letter-spacing="0.4">${escapeXml(row.key)}</text>
+        <text x="${tableX + 128}" y="${ry}" class="mono" font-size="11" font-weight="500" fill="${theme.textPrimary}">${escapeXml(truncateMono(row.value, 47))}</text>
       </g>`;
     })
     .join("");
 
   // Right Circular Factual Verification Seal (NO arbitrary grade like TIER A+)
   const sealCx = 656;
-  const sealCy = 132;
+  const sealCy = 144;
   const windowShort =
     profile.lookbackMonths === "all"
       ? "ALL TIME"
@@ -200,7 +200,7 @@ export function renderPassportSvg(
   const sealSvg = renderVerifiedStamp({
     cx: sealCx,
     cy: sealCy,
-    radius: 55,
+    radius: 56,
     theme,
     idPrefix: `passport-${mode}`,
     topText: "HUMAN SIGN-OFF",
@@ -219,10 +219,10 @@ export function renderPassportSvg(
 
   <!-- Header -->
   <g class="settle d1">
-    <text x="${padX}" y="22" class="mono" font-size="8.8" font-weight="700" fill="${theme.emerald}" letter-spacing="1.2">ENGINEERING AUDIT PASSPORT</text>
-    <text x="${padX}" y="42" class="sans" font-size="15.5" font-weight="700" fill="${theme.textPrimary}">${escapeXml(displayName)}<tspan dx="8" class="mono" font-size="11.5" font-weight="600" fill="${theme.cyan}">${escapeXml(handle)}</tspan></text>
-    <rect x="${statusPillX}" y="16" width="${statusPillW}" height="20" rx="4" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="0.9"/>
-    <text x="${statusPillX + statusPillW / 2}" y="26" dominant-baseline="central" text-anchor="middle" class="mono" font-size="8.8" font-weight="600" fill="${theme.textSecondary}">${escapeXml(statusShort)}</text>
+    <text x="${padX}" y="23" class="mono" font-size="10" font-weight="700" fill="${theme.emerald}" letter-spacing="1.1">ENGINEERING AUDIT PASSPORT</text>
+    <text x="${padX}" y="45" class="sans" font-size="16.5" font-weight="700" fill="${theme.textPrimary}">${escapeXml(displayName)}<tspan dx="8" class="mono" font-size="12.5" font-weight="600" fill="${theme.cyan}">${escapeXml(handle)}</tspan></text>
+    <rect x="${statusPillX}" y="15" width="${statusPillW}" height="22" rx="4" fill="${theme.bgCard}" stroke="${theme.border}" stroke-width="0.9"/>
+    <text x="${statusPillX + statusPillW / 2}" y="26" dominant-baseline="central" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="${theme.textSecondary}">${escapeXml(statusShort)}</text>
   </g>
   ${gpgSvg}
 
@@ -234,7 +234,7 @@ export function renderPassportSvg(
 
   <!-- Right Factual Verification Seal -->
   ${sealSvg}
-  <text x="${sealCx}" y="214" text-anchor="middle" class="mono" font-size="9" fill="${theme.textMuted}">${escapeXml(sealSubCaption)}</text>
+  <text x="${sealCx}" y="236" text-anchor="middle" class="mono" font-size="10" fill="${theme.textMuted}">${escapeXml(sealSubCaption)}</text>
 `;
 
   const rawSvg = renderSvgDocument({
