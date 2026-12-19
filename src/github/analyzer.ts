@@ -1,0 +1,558 @@
+import { formatNumber } from "../svg/primitives.js";
+import type {
+  AccentColorKey,
+  AnalyzedProfile,
+  AuditLogItem,
+  GuardrailSummary,
+  HeroChecklistItem,
+  KpiCardData,
+  LookbackMonths,
+  ProfileBadge,
+  ProfileConfig,
+  RawGitHubData,
+  StampState,
+  VerificationStatusKey,
+  VerificationSummary,
+} from "../types.js";
+import { shortHash } from "./utils.js";
+
+function formatPeriodLabel(
+  periodStart: string,
+  periodEnd: string,
+  lookbackMonths: LookbackMonths
+): string {
+  const startYm = periodStart.slice(0, 7).replace("-", ".");
+  const endYm = periodEnd.slice(0, 7).replace("-", ".");
+  if (lookbackMonths === "all") {
+    return `ALL TIME · ${startYm}–${endYm}`;
+  }
+  return `${startYm}–${endYm} (${lookbackMonths}M)`;
+}
+
+function inferProfileBadge(raw: RawGitHubData): ProfileBadge {
+  // Keep REVIEWER/OSS classification grounded in actual peer reviews or external contributions
+  // so solo builders who merge PRs in their own personal repos remain SOLO BUILDER.
+  const hasCollab =
+    raw.collaborator.prReviews >= 3 || raw.collaborator.externalMergedPrs >= 3;
+  const hasBuilder =
+    raw.solo.shippedReleases > 0 ||
+    raw.solo.hardeningCommits > 0 ||
+    raw.solo.ciChecksPassed > 0 ||
+    raw.solo.guardrailedReposCount > 0 ||
+    raw.solo.signedCommits > 0;
+
+  if (hasCollab && hasBuilder) return "HYBRID · REVIEWER & BUILDER";
+  if (hasCollab) return "PEER REVIEWER · OSS";
+  if (hasBuilder) return "SOLO BUILDER · HARDENING";
+  return "VERIFIED ENGINEERING";
+}
+
+function inferStampState(raw: RawGitHubData): StampState {
+  if (raw.isFallbackData) return "offline";
+  const hasAnySignal =
+    raw.collaborator.prReviews > 0 ||
+    raw.collaborator.mergedPrs > 0 ||
+    raw.solo.ciChecksPassed > 0 ||
+    raw.solo.shippedReleases > 0 ||
+    raw.solo.guardrailedReposCount > 0 ||
+    raw.solo.signedCommits > 0 ||
+    raw.solo.hardeningCommits > 0;
+  return hasAnySignal ? "verified" : "pending";
+}
+
+interface CandidateKpi {
+  key: string;
+  active: boolean;
+  priority: number;
+  card: KpiCardData;
+}
+
+/**
+ * Dynamic Top-4 KPI selector:
+ * Evaluates 7 focused engineering verification signals in priority order,
+ * automatically promoting non-zero metrics. Each KPI owns a distinct fixed
+ * identity color so shifts in Top-4 are immediately recognizable.
+ */
+export function selectDynamicTop4Kpis(
+  raw: RawGitHubData
+): [KpiCardData, KpiCardData, KpiCardData, KpiCardData] {
+  const { collaborator: c, solo: s } = raw;
+
+  const prReviewsSublabel =
+    c.substantiveReviewRatio !== undefined &&
+    c.substantiveReviewRatio !== null &&
+    (c.sampledReviewCount ?? 0) > 0 &&
+    c.substantiveReviewRatio > 0
+      ? `${c.substantiveReviewRatio}% changes/comments`
+      : "peer & team reviews";
+
+  const mergedPrsSublabel =
+    c.externalMergedPrs > 0 && c.externalMergedPrs < c.mergedPrs
+      ? `${formatNumber(c.externalMergedPrs)} in team/OSS repos`
+      : c.externalMergedPrs > 0 && c.externalMergedPrs === c.mergedPrs
+        ? "all in team/OSS repos"
+        : c.mergedPrs > 0
+          ? "in personal repos"
+          : "pull requests merged";
+
+  const ciSublabel =
+    c.ciPassRate !== null && s.ciChecksTotal > 0
+      ? `${c.ciPassRate.toFixed(1)}% pass · of ${formatNumber(s.ciChecksTotal)}`
+      : s.ciChecksTotal > 0
+        ? `of ${formatNumber(s.ciChecksTotal)} rollup checks`
+        : "verified green builds";
+
+  const releaseSublabel =
+    s.releaseReposCount > 0
+      ? `across ${formatNumber(s.releaseReposCount)} ${s.releaseReposCount === 1 ? "repo" : "repos"}`
+      : "published releases";
+
+  const candidates: CandidateKpi[] = [
+    {
+      key: "pr_reviews",
+      active: c.prReviews > 0,
+      priority: 100,
+      card: {
+        label: "PR REVIEWS",
+        value: formatNumber(c.prReviews),
+        sublabel: prReviewsSublabel,
+        accent: "emerald",
+      },
+    },
+    {
+      key: "merged_prs",
+      active: c.mergedPrs > 0,
+      priority: 95,
+      card: {
+        label: "MERGED PRs",
+        value: formatNumber(c.mergedPrs),
+        sublabel: mergedPrsSublabel,
+        accent: "cyan",
+      },
+    },
+    {
+      key: "guardrailed_repos",
+      active: s.inspectedReposCount > 0 && s.guardrailedReposCount > 0,
+      priority: 90,
+      card: {
+        label: "GUARDRAILED REPOS",
+        value: `${s.guardrailedReposRatio}%`,
+        sublabel: `${formatNumber(s.guardrailedReposCount)}/${formatNumber(s.inspectedReposCount)} CI/tests/AI rules`,
+        accent: "amber",
+      },
+    },
+    {
+      key: "shipped_releases",
+      active: s.shippedReleases > 0,
+      priority: 88,
+      card: {
+        label: "SHIPPED RELEASES",
+        value: formatNumber(s.shippedReleases),
+        sublabel: releaseSublabel,
+        accent: "indigo",
+      },
+    },
+    {
+      key: "ci_checks",
+      active: s.ciChecksPassed > 0,
+      priority: 85,
+      card: {
+        label: "CI CHECKS PASSED",
+        value: formatNumber(s.ciChecksPassed),
+        sublabel: ciSublabel,
+        accent: "teal",
+      },
+    },
+    {
+      key: "hardening_ratio",
+      active: s.inspectedCommits > 0 && s.hardeningCommits > 0,
+      priority: 80,
+      card: {
+        label: "HARDENING RATIO",
+        value: `${s.hardeningRatio}%`,
+        sublabel: `${formatNumber(s.hardeningCommits)}/${formatNumber(s.inspectedCommits)} fix/test/sec`,
+        accent: "crimson",
+      },
+    },
+    {
+      key: "signed_commits",
+      active: s.signedCommits > 0,
+      priority: 70,
+      card: {
+        label: "SIGNED COMMITS",
+        value: formatNumber(s.signedCommits),
+        sublabel: `${s.signedCommitsRatio}% GPG/SSH verified`,
+        accent: "violet",
+      },
+    },
+  ];
+
+  const activeOnes = candidates
+    .filter((item) => item.active)
+    .sort((a, b) => b.priority - a.priority);
+
+  const fallbackOrder = [
+    "guardrailed_repos",
+    "shipped_releases",
+    "ci_checks",
+    "hardening_ratio",
+  ];
+  const selected: CandidateKpi[] = [...activeOnes.slice(0, 4)];
+  const selectedKeys = new Set(selected.map((item) => item.key));
+
+  for (const key of fallbackOrder) {
+    if (selected.length >= 4) break;
+    if (selectedKeys.has(key)) continue;
+    const found = candidates.find((cItem) => cItem.key === key);
+    if (found) {
+      selected.push(found);
+      selectedKeys.add(key);
+    }
+  }
+
+  return selected.slice(0, 4).map((item) => item.card) as [
+    KpiCardData,
+    KpiCardData,
+    KpiCardData,
+    KpiCardData,
+  ];
+}
+
+function buildUnifiedChecklist(raw: RawGitHubData): HeroChecklistItem[] {
+  const { collaborator: c, solo: s } = raw;
+  const totalRepos = s.inspectedReposCount;
+
+  const allItems: Array<HeroChecklistItem & { priority: number }> = [
+    {
+      label: "PR Reviews",
+      detail: `${formatNumber(c.prReviews)} reviews`,
+      verified: c.prReviews > 0,
+      priority: 100,
+    },
+    {
+      label: "Merged PRs",
+      detail: `${formatNumber(c.mergedPrs)} merged`,
+      verified: c.mergedPrs > 0,
+      priority: 95,
+    },
+    {
+      label: "CI Workflows",
+      detail: `${s.reposWithCi}/${totalRepos} repos`,
+      verified: s.reposWithCi > 0,
+      priority: 90,
+    },
+    {
+      label: "Automated Tests",
+      detail: `${s.reposWithTests}/${totalRepos} repos`,
+      verified: s.reposWithTests > 0,
+      priority: 85,
+    },
+    {
+      label: "AI Guardrail Docs",
+      detail: `${s.reposWithAiGuardrails}/${totalRepos} repos`,
+      verified: s.reposWithAiGuardrails > 0,
+      priority: 80,
+    },
+    {
+      label: "Hardening Commits",
+      detail: `${s.hardeningRatio}% (${formatNumber(s.hardeningCommits)})`,
+      verified: s.hardeningCommits > 0,
+      priority: 75,
+    },
+    {
+      label: "Signed Commits",
+      detail: `${s.signedCommitsRatio}% (${formatNumber(s.signedCommits)})`,
+      verified: s.signedCommits > 0,
+      priority: 70,
+    },
+  ];
+
+  const verified = allItems
+    .filter((i) => i.verified)
+    .sort((a, b) => b.priority - a.priority);
+  const unverified = allItems
+    .filter((i) => !i.verified)
+    .sort((a, b) => b.priority - a.priority);
+
+  return [...verified, ...unverified]
+    .slice(0, 4)
+    .map(({ priority: _p, ...item }) => item);
+}
+
+function colorToBranchIndex(color?: AccentColorKey, fallback = 0): number {
+  switch (color) {
+    case "emerald":
+      return 0;
+    case "cyan":
+      return 1;
+    case "amber":
+      return 2;
+    case "crimson":
+      return 3;
+    default:
+      return fallback % 4;
+  }
+}
+
+function inferSource(
+  item: AuditLogItem
+): "adr" | "review" | "pr" | "release" | "commit" {
+  if (item.source) return item.source;
+  if (item.badge === "ADR") return "adr";
+  if (item.badge === "REVIEW") return "review";
+  if (item.badge === "RELEASE") return "release";
+  if (item.verificationTag === "MERGED" || item.verificationStatus === "MERGED") {
+    return "pr";
+  }
+  return "commit";
+}
+
+function resolveVerificationStatusKey(
+  item: AuditLogItem
+): VerificationStatusKey | undefined {
+  if (item.verificationStatus) return item.verificationStatus;
+  if (
+    item.verificationTag === "APPROVED" ||
+    item.verificationTag === "MERGED" ||
+    item.verificationTag === "CI PASSED" ||
+    item.verificationTag === "SIGNED" ||
+    item.verificationTag === "RELEASED"
+  ) {
+    return item.verificationTag;
+  }
+  return undefined;
+}
+
+function buildUnifiedAuditLogs(
+  raw: RawGitHubData,
+  config: ProfileConfig
+): AuditLogItem[] {
+  const allowedSources = new Set(config.auditLogSources);
+  const allowedStatuses = new Set(config.showVerificationStatuses);
+  const limit = Math.max(1, Math.min(10, config.auditLogLimit));
+
+  const manualLogs: AuditLogItem[] = allowedSources.has("adr")
+    ? config.adrLogs.map((entry, idx) => ({
+        hash: shortHash(entry.hash, `${entry.date}-${entry.title}-${idx}`),
+        badge: entry.badge,
+        title: entry.title,
+        date: entry.date,
+        repo: entry.repo ?? "adr",
+        url: entry.url,
+        branchIndex: colorToBranchIndex(entry.branchColor, idx),
+        source: "adr",
+        verificationStatus: undefined,
+        verificationTag: undefined,
+        sortKey: `${entry.date}-99`,
+      }))
+    : [];
+
+  const autoMerged = [...raw.collaboratorLogs, ...raw.soloLogs]
+    .filter((item) => allowedSources.has(inferSource(item)))
+    .sort((a, b) => (b.sortKey ?? b.date).localeCompare(a.sortKey ?? a.date));
+
+  const combined: AuditLogItem[] = [...manualLogs];
+  const seen = new Set(combined.map((l) => `${l.hash}-${l.title}`));
+
+  for (const item of autoMerged) {
+    if (combined.length >= limit) break;
+    const key = `${item.hash}-${item.title}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const statusKey = resolveVerificationStatusKey(item);
+    const shouldShow = statusKey !== undefined && allowedStatuses.has(statusKey);
+    const customLabel =
+      shouldShow && statusKey ? config.statusLabels[statusKey] : undefined;
+
+    combined.push({
+      ...item,
+      verificationStatus: shouldShow ? statusKey : undefined,
+      verificationTag: shouldShow ? (customLabel ?? statusKey) : undefined,
+    });
+  }
+
+  return combined.slice(0, limit);
+}
+
+function buildWorkMixSegments(raw: RawGitHubData): {
+  total: number;
+  segments: AnalyzedProfile["workMixSegments"];
+  fixAndSecurity: number;
+  refactorAndHarden: number;
+} {
+  // Code Reviews are strictly PR reviews (avoiding double-count with PR work classified into Fix/Refactor)
+  const codeReviews = raw.collaborator.prReviews;
+  const releases = raw.solo.shippedReleases;
+
+  let fixAndSecurity = raw.workBreakdown?.fixAndSecurity ?? 0;
+  let refactorAndHarden = raw.workBreakdown?.refactorAndHarden ?? 0;
+
+  if (!raw.workBreakdown && raw.solo.hardeningCommits > 0) {
+    const fixLogs = raw.soloLogs.filter(
+      (l) => l.badge === "FIX" || l.badge === "SECURITY"
+    ).length;
+    const refLogs = raw.soloLogs.filter(
+      (l) => l.badge === "REFACTOR" || l.badge === "HARDEN"
+    ).length;
+    const logTotal = fixLogs + refLogs;
+    const fixShare = logTotal > 0 ? fixLogs / logTotal : 0.55;
+    fixAndSecurity = Math.round(raw.solo.hardeningCommits * fixShare);
+    refactorAndHarden = Math.max(0, raw.solo.hardeningCommits - fixAndSecurity);
+  }
+
+  const rawBuckets: Array<{
+    label: string;
+    count: number;
+    accent: AccentColorKey;
+  }> = [
+    { label: "Code Reviews", count: codeReviews, accent: "emerald" },
+    { label: "Fix & Security", count: fixAndSecurity, accent: "crimson" },
+    { label: "Refactor & Harden", count: refactorAndHarden, accent: "amber" },
+    { label: "Releases", count: releases, accent: "cyan" },
+  ];
+
+  const active = rawBuckets.filter((b) => b.count > 0);
+  const total = active.reduce((sum, b) => sum + b.count, 0);
+
+  if (total === 0) {
+    return { total: 0, segments: [], fixAndSecurity, refactorAndHarden };
+  }
+
+  const exactPcts = active.map((b) => (b.count / total) * 100);
+  const floored = exactPcts.map((p) => Math.floor(p));
+  const remainder = 100 - floored.reduce((s, v) => s + v, 0);
+  const order = exactPcts
+    .map((p, idx) => ({ idx, frac: p - floored[idx] }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let i = 0; i < remainder && i < order.length; i++) {
+    floored[order[i].idx] += 1;
+  }
+
+  const segments = active
+    .map((b, idx) => ({
+      label: b.label,
+      count: b.count,
+      percent: floored[idx],
+      accent: b.accent,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  return { total, segments, fixAndSecurity, refactorAndHarden };
+}
+
+function resolveDetectedGuardrailRules(raw: RawGitHubData): string[] {
+  const explicit = raw.solo.detectedGuardrailRules;
+  if (explicit && explicit.length > 0) {
+    return Array.from(new Set(explicit));
+  }
+  const fallback: string[] = [];
+  if (raw.solo.reposWithCi > 0) fallback.push("CI Workflows");
+  if (raw.solo.reposWithTests > 0) fallback.push("Tests");
+  if (raw.solo.reposWithAiGuardrails > 0) fallback.push("AI Guardrails");
+  return fallback;
+}
+
+function resolveLatestPublicReleaseTag(raw: RawGitHubData): string | undefined {
+  if (raw.solo.latestPublicReleaseTag?.trim()) {
+    return raw.solo.latestPublicReleaseTag.trim();
+  }
+  const publicReleaseLog = raw.soloLogs.find(
+    (log) => log.badge === "RELEASE" || log.source === "release"
+  );
+  if (!publicReleaseLog) return undefined;
+  const tagCandidate = publicReleaseLog.title.split(/\s+[—–-]\s+/)[0]?.trim();
+  return tagCandidate && tagCandidate.length <= 24 ? tagCandidate : undefined;
+}
+
+export function analyzeProfile(
+  raw: RawGitHubData,
+  config: ProfileConfig
+): AnalyzedProfile {
+  const profileBadge = inferProfileBadge(raw);
+  const stampState = inferStampState(raw);
+  const kpis = selectDynamicTop4Kpis(raw);
+  const checklistItems = buildUnifiedChecklist(raw);
+  const workMix = buildWorkMixSegments(raw);
+  const auditLogs = buildUnifiedAuditLogs(raw, config);
+
+  const customBadgeColors: Record<string, AccentColorKey> = {};
+  for (const rule of config.customBadges) {
+    customBadgeColors[rule.name.toUpperCase()] = rule.color;
+  }
+
+  const displayName = config.title?.trim() || raw.displayName;
+  const bio = config.bio?.trim() || raw.bio;
+  const periodLabel = formatPeriodLabel(
+    raw.periodStart,
+    raw.periodEnd,
+    raw.lookbackMonths
+  );
+  const scopeLabel = raw.includePrivateStats
+    ? "PUBLIC + PRIVATE STATS"
+    : "PUBLIC";
+
+  const guardrails: GuardrailSummary = {
+    coverageRatio: raw.solo.guardrailedReposRatio,
+    guardrailedRepos: raw.solo.guardrailedReposCount,
+    inspectedRepos: raw.solo.inspectedReposCount,
+    reposWithCi: raw.solo.reposWithCi,
+    reposWithTests: raw.solo.reposWithTests,
+    reposWithAiGuardrails: raw.solo.reposWithAiGuardrails,
+    detectedRules: resolveDetectedGuardrailRules(raw),
+  };
+
+  const verification: VerificationSummary = {
+    prReviews: raw.collaborator.prReviews,
+    substantiveReviewRatio: raw.collaborator.substantiveReviewRatio ?? null,
+    mergedPrs: raw.collaborator.mergedPrs,
+    externalMergedPrs: raw.collaborator.externalMergedPrs,
+    shippedReleases: raw.solo.shippedReleases,
+    releaseReposCount: raw.solo.releaseReposCount,
+    latestPublicReleaseTag: resolveLatestPublicReleaseTag(raw),
+    ciChecksPassed: raw.solo.ciChecksPassed,
+    ciChecksTotal: raw.solo.ciChecksTotal,
+    ciPassRate: raw.collaborator.ciPassRate,
+    hardeningRatio: raw.solo.hardeningRatio,
+    hardeningCommits: raw.solo.hardeningCommits,
+    inspectedCommits: raw.solo.inspectedCommits,
+    fixAndSecurityCommits: workMix.fixAndSecurity,
+    refactorAndHardenCommits: workMix.refactorAndHarden,
+    hasLocalVerifiedSignature: raw.solo.signedCommits > 0,
+  };
+
+  return {
+    username: raw.username,
+    displayName,
+    bio,
+    statusText: config.statusText,
+    layout: config.layout,
+    includeAuditLog: config.includeAuditLog,
+    clickableAuditLog: config.clickableAuditLog,
+    periodDisplay: config.periodDisplay,
+    profileBadge,
+    stampState,
+    fetchedAt: raw.fetchedAt,
+    periodStart: raw.periodStart,
+    periodEnd: raw.periodEnd,
+    periodLabel,
+    scopeLabel,
+    lookbackMonths: raw.lookbackMonths,
+    includePrivateStats: raw.includePrivateStats,
+    guardrails,
+    verification,
+    kpis,
+    checklistTitle: "ENGINEERING CHECKLIST",
+    checklistItems,
+    workMixTitle: "ENGINEERING WORK & VERIFICATION MIX",
+    workMixSubtitle:
+      "Proportional breakdown of audited reviews, hardening commits & shipped releases",
+    workMixTotal: workMix.total,
+    workMixSegments: workMix.segments,
+    auditLogs,
+    auditLogLimit: config.auditLogLimit,
+    customBadgeColors,
+    colors: config.colors,
+    isFallbackData: raw.isFallbackData,
+  };
+}
