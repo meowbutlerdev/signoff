@@ -756,7 +756,11 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
         expect(svgs["audit-log-row-2-dark.svg"]).toContain(">core-api<");
         expect(svgs["audit-log-row-2-dark.svg"]).toContain(" · ");
       }
-      expect(svgs["audit-log-footer-dark.svg"]).toMatch(/^<svg /);
+      if (layout === "terminal") {
+        expect(svgs["audit-log-footer-dark.svg"]).toMatch(/^<svg /);
+      } else {
+        expect(svgs["audit-log-footer-dark.svg"]).toBeUndefined();
+      }
       expect(svgs["audit-log-dark.svg"]).toBeUndefined();
     }
 
