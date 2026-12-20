@@ -83,6 +83,13 @@
             <input type="range" id="opt-audit-limit" min="1" max="10" value="5" />
           </div>
           <div class="field-row">
+            <label for="opt-audit-strategy">Selection strategy</label>
+            <select id="opt-audit-strategy">
+              <option value="chronological" selected>chronological (newest first)</option>
+              <option value="balanced">balanced (source &amp; repo diversity)</option>
+            </select>
+          </div>
+          <div class="field-row">
             <label>Sources</label>
             <div class="source-pills">
               <label class="toggle"><input type="checkbox" data-source="adr" checked /><span>adr</span></label>
@@ -92,6 +99,19 @@
               <label class="toggle"><input type="checkbox" data-source="commit" checked /><span>commit</span></label>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="group" id="pin-kpis-section">
+        <h2>Pin KPIs (up to 4)</h2>
+        <div class="checkbox-grid">
+          <label class="toggle"><input type="checkbox" data-pin-kpi="pr_reviews" /><span>pr_reviews</span></label>
+          <label class="toggle"><input type="checkbox" data-pin-kpi="merged_prs" /><span>merged_prs</span></label>
+          <label class="toggle"><input type="checkbox" data-pin-kpi="guardrailed_repos" /><span>guardrailed_repos</span></label>
+          <label class="toggle"><input type="checkbox" data-pin-kpi="shipped_releases" /><span>shipped_releases</span></label>
+          <label class="toggle"><input type="checkbox" data-pin-kpi="ci_checks" /><span>ci_checks</span></label>
+          <label class="toggle"><input type="checkbox" data-pin-kpi="hardening_ratio" /><span>hardening_ratio</span></label>
+          <label class="toggle"><input type="checkbox" data-pin-kpi="signed_commits" /><span>signed_commits</span></label>
         </div>
       </section>
 
