@@ -288,6 +288,7 @@ export async function fetchGitHubAuditData(
   let reposWithAiGuardrails = 0;
   const guardrailRuleCounts = new Map<string, number>();
   let latestPublicReleaseTag: string | undefined;
+  let latestPublicReleaseRepo: string | undefined;
   let latestPublicReleasePublishedAt = "";
   let aiClassifiedCount = 0;
 
@@ -401,6 +402,12 @@ export async function fetchGitHubAuditData(
         if (rel.tagName && published > latestPublicReleasePublishedAt) {
           latestPublicReleasePublishedAt = published;
           latestPublicReleaseTag = rel.tagName;
+          latestPublicReleaseRepo = formatAuditRepoLabel(
+            repo.name,
+            repo.nameWithOwner,
+            repo.owner?.login,
+            username
+          );
         }
 
         const relTitle =
@@ -671,6 +678,7 @@ export async function fetchGitHubAuditData(
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .map(([rule]) => rule),
       latestPublicReleaseTag,
+      latestPublicReleaseRepo,
     },
     workBreakdown: {
       fixAndSecurity: fixAndSecurityCount,

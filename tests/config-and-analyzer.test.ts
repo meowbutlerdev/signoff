@@ -158,19 +158,70 @@ describe("Config Loader & Token Resolution", () => {
     expect(hiddenPeriodCfg.periodDisplay).toEqual([]);
   });
 
-  it("collects canonical guardrail rule chips from root and .github entries", () => {
+  it("collects canonical guardrail rule chips prioritizing specific AI rule files before generic CI/Tests", () => {
     expect(
       detectRepoGuardrailRules(
         new Set(["AGENTS.md", "CLAUDE.md", "tests"]),
         new Set(["workflows", "copilot-instructions.md"])
       )
     ).toEqual([
-      "CI Workflows",
-      "Tests",
       "AGENTS.md",
       "CLAUDE.md",
       "copilot-instructions.md",
+      "CI Workflows",
+      "Tests",
     ]);
+  });
+
+  it("detects expanded test configs (conftest.py, tox.ini, e2e/, Rust *_test.rs) and omits generic chips when AI rules exist", () => {
+    expect(
+      detectRepoGuardrails(
+        new Set(["conftest.py", "src"]),
+        new Set(),
+        new Map([
+          ["conftest.py", "blob"],
+          ["src", "tree"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["e2e", "package.json"]),
+        new Set(),
+        new Map([
+          ["e2e", "tree"],
+          ["package.json", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    expect(
+      detectRepoGuardrails(
+        new Set(["src", "Cargo.toml"]),
+        new Set(),
+        new Map([
+          ["src", "tree"],
+          ["Cargo.toml", "blob"],
+        ]),
+        new Set(["lib.rs", "parser_test.rs"]),
+        new Map([
+          ["lib.rs", "blob"],
+          ["parser_test.rs", "blob"],
+        ])
+      )
+    ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
+
+    const withAi = getPreviewRawData("solo");
+    const withAiProfile = analyzeProfile(withAi, makeBaseConfig({ username: withAi.username }));
+    expect(withAiProfile.guardrails.detectedRules).not.toContain("CI Workflows");
+    expect(withAiProfile.guardrails.detectedRules).not.toContain("Tests");
+    expect(withAiProfile.guardrails.detectedRules).toContain("AGENTS.md");
+
+    const ciOnly = getPreviewRawData("solo");
+    ciOnly.solo.detectedGuardrailRules = ["CI Workflows", "Tests"];
+    const ciOnlyProfile = analyzeProfile(ciOnly, makeBaseConfig({ username: ciOnly.username }));
+    expect(ciOnlyProfile.guardrails.detectedRules).toEqual(["CI Workflows", "Tests"]);
   });
 
   it("avoids false positives on standalone spec/ folders and detects multi-ecosystem test dirs & configs", () => {

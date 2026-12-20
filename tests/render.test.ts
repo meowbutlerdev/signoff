@@ -431,8 +431,11 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
         "AGENTS.md",
         "GEMINI.md",
         ".cursorrules",
+        ".windsurfrules",
+        "copilot-instructions.md",
       ],
       latestPublicReleaseTag: "v1.2.0",
+      latestPublicReleaseRepo: "signoff",
     },
   };
 
@@ -476,7 +479,9 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
     expect(dark).toContain("GUARDRAIL COVERAGE");
     expect(dark).toContain("VERIFICATION &amp; SHIPPING");
     expect(dark).toContain("CODE HYGIENE");
-    expect(dark).toContain("+2");
+    expect(dark).toContain("CLAUDE.md");
+    expect(dark).not.toContain("CI Workflows");
+    expect(dark).toContain("+3");
     expect(dark).toContain("#10B981");
     expect(dark).toContain("✓ GPG/SSH");
     expect(dark).toMatchSnapshot("hybrid-telemetry-dark");
@@ -516,12 +521,84 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
     const dark = svgs["bento-dark.svg"];
 
     expect(dark).toContain("GUARDRAILS");
-    expect(dark).toContain("RELEASES SHIPPED");
+    expect(dark).toContain("SHIPPED RELEASES");
     expect(dark).toContain("CI CHECKS PASSED");
     expect(dark).not.toContain("PR REVIEWS");
     expect(dark).toContain("across 2 repos");
     expect(dark).not.toContain("latest ");
     expect(dark).toMatchSnapshot("solo-bento-dark");
+  });
+
+  it("formats release repo + version conditionally across compact and full layouts", () => {
+    const singleRepoRaw: RawGitHubData = {
+      ...soloOnlyRaw,
+      solo: {
+        ...soloOnlyRaw.solo,
+        shippedReleases: 4,
+        releaseReposCount: 1,
+        latestPublicReleaseTag: "v1.2.0",
+        latestPublicReleaseRepo: "signoff",
+      },
+    };
+
+    const telemetrySingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "telemetry" })
+    )["telemetry-dark.svg"];
+    expect(telemetrySingle).toContain("Shipped Releases");
+    expect(telemetrySingle).toContain("signoff v1.2.0");
+
+    const bentoSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "bento" })
+    )["bento-dark.svg"];
+    expect(bentoSingle).toContain("SHIPPED RELEASES");
+    expect(bentoSingle).toContain("signoff v1.2.0");
+
+    const ledgerSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "full" }),
+      ["ledger"]
+    )["ledger-dark.svg"];
+    expect(ledgerSingle).toContain("signoff v1.2.0");
+
+    const passportSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "passport" })
+    )["passport-dark.svg"];
+    expect(passportSingle).toContain("4 releases · signoff v1.2.0");
+
+    const terminalSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "terminal" })
+    )["terminal-dark.svg"];
+    expect(terminalSingle).toContain("4 shipped · signoff@v1.2.0");
+
+    // Multi-repo: tight cards show repo count only; passport/terminal include latest repo+tag
+    const multiRepoTelemetry = renderAllSvgs(
+      analyzeProfile(richHybridRaw, { ...baseConfig, layout: "telemetry" })
+    )["telemetry-dark.svg"];
+    expect(multiRepoTelemetry).toContain("across 2 repos");
+    expect(multiRepoTelemetry).not.toContain("v1.2.0");
+
+    const multiRepoPassport = renderAllSvgs(
+      analyzeProfile(richHybridRaw, { ...baseConfig, layout: "passport" })
+    )["passport-dark.svg"];
+    expect(multiRepoPassport).toContain("4 releases · 2 repos · signoff v1.2.0");
+
+    const multiRepoTerminal = renderAllSvgs(
+      analyzeProfile(richHybridRaw, { ...baseConfig, layout: "terminal" })
+    )["terminal-dark.svg"];
+    expect(multiRepoTerminal).toContain("4 shipped across 2 repos · latest signoff@v1.2.0");
+
+    // Long repo name preserves the version tag when truncated
+    const longRepoRaw: RawGitHubData = {
+      ...singleRepoRaw,
+      solo: {
+        ...singleRepoRaw.solo,
+        latestPublicReleaseRepo: "very-long-organization-service-name",
+        latestPublicReleaseTag: "v2.14.0",
+      },
+    };
+    const telemetryLong = renderAllSvgs(
+      analyzeProfile(longRepoRaw, { ...baseConfig, layout: "telemetry" })
+    )["telemetry-dark.svg"];
+    expect(telemetryLong).toContain("… v2.14.0");
   });
 
   it("renders passport with factual VERIFIED · 12M seal and never arbitrary TIER A+ grades", () => {
