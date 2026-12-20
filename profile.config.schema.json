@@ -172,7 +172,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 16,
-          "description": "Custom label for GPG/SSH-signed commits (default: SIGNED)."
+          "description": "Custom label for GPG/SSH-signed commits and releases with verified signed tags (default: SIGNED)."
         },
         "RELEASED": {
           "type": "string",

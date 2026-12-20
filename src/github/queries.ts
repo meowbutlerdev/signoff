@@ -286,6 +286,9 @@ query SignoffRepoEnrichment(
         author {
           login
         }
+        tagCommit {
+          abbreviatedOid
+        }
         tag {
           target {
             __typename
@@ -444,6 +447,9 @@ query SignoffRepoReleasesPage($owner: String!, $name: String!, $cursor: String!)
         createdAt
         author {
           login
+        }
+        tagCommit {
+          abbreviatedOid
         }
         tag {
           target {

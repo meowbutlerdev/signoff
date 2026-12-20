@@ -73,29 +73,56 @@ export type TagSignatureVerifier = (
   tagOid: string
 ) => Promise<boolean>;
 
-async function verifyAnnotatedTagSignature(
+export async function verifyAnnotatedTagSignature(
   owner: string,
   repo: string,
   tagOid: string,
-  token: string
+  token: string,
+  options?: {
+    onRateLimitLow?: (remaining: number) => void;
+    retryDelayMs?: number;
+  }
 ): Promise<boolean> {
   if (!token || !owner || !repo || !tagOid) return false;
+  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/tags/${encodeURIComponent(tagOid)}`;
   try {
-    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/tags/${encodeURIComponent(tagOid)}`;
-    const response = await fetch(url, {
-      headers: {
-        authorization: `token ${token}`,
-        accept: "application/vnd.github+json",
-        "user-agent": GITHUB_USER_AGENT,
-        "X-GitHub-Api-Version": "2022-11-28",
+    return await withRetry(
+      async () => {
+        const response = await fetch(url, {
+          headers: {
+            authorization: `token ${token}`,
+            accept: "application/vnd.github+json",
+            "user-agent": GITHUB_USER_AGENT,
+            "X-GitHub-Api-Version": "2022-11-28",
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        const remainingRaw = response.headers.get("x-ratelimit-remaining");
+        if (remainingRaw !== null) {
+          const remaining = Number.parseInt(remainingRaw, 10);
+          if (!Number.isNaN(remaining) && remaining < RATE_LIMIT_FLOOR) {
+            options?.onRateLimitLow?.(remaining);
+          }
+        }
+        if (
+          response.status === 429 ||
+          response.status === 502 ||
+          response.status === 503 ||
+          response.status === 504
+        ) {
+          throw new Error(
+            `GitHub REST tag verification returned HTTP ${response.status}`
+          );
+        }
+        if (!response.ok) return false;
+        const data = (await response.json()) as {
+          verification?: { verified?: boolean } | null;
+        };
+        return Boolean(data?.verification?.verified);
       },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) return false;
-    const data = (await response.json()) as {
-      verification?: { verified?: boolean } | null;
-    };
-    return Boolean(data?.verification?.verified);
+      2,
+      options?.retryDelayMs ?? 800
+    );
   } catch {
     return false;
   }
@@ -473,7 +500,10 @@ export async function fetchGitHubAuditData(
           : "RELEASED";
 
         soloLogCandidates.push({
-          hash: shortHash(undefined, `${repo.name}-${rel.tagName}`),
+          hash: shortHash(
+            rel.tagCommit?.abbreviatedOid,
+            `${repo.name}-${rel.tagName}`
+          ),
           badge: "RELEASE",
           title: relTitle,
           date: toYearMonth(published),
@@ -683,12 +713,22 @@ export async function fetchGitHubAuditData(
   soloLogCandidates.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
   const topSoloCandidates = soloLogCandidates.slice(0, 20);
 
+  let restRateLimitLow = false;
   const verifyTag: TagSignatureVerifier =
     options.verifyTagSignature ??
     (options.graphqlClient
       ? async () => false
       : (owner, repoName, tagOid) =>
-          verifyAnnotatedTagSignature(owner, repoName, tagOid, token));
+          verifyAnnotatedTagSignature(owner, repoName, tagOid, token, {
+            onRateLimitLow: (remaining) => {
+              if (!restRateLimitLow) {
+                restRateLimitLow = true;
+                const msg = `GitHub REST rate limit nearly reached (${remaining} requests left). Skipping remaining release tag signature checks.`;
+                warnings.push(msg);
+                console.warn(`[signoff] ${msg}`);
+              }
+            },
+          }));
 
   const pendingTagChecks = new Map<
     string,
@@ -704,9 +744,13 @@ export async function fetchGitHubAuditData(
     }
   }
   const verifiedAnnotatedTags = new Set<string>();
-  if (pendingTagChecks.size > 0) {
+  const pendingTagEntries = Array.from(pendingTagChecks.entries());
+  const TAG_VERIFY_BATCH_SIZE = 4;
+  for (let i = 0; i < pendingTagEntries.length; i += TAG_VERIFY_BATCH_SIZE) {
+    if (restRateLimitLow) break;
+    const batch = pendingTagEntries.slice(i, i + TAG_VERIFY_BATCH_SIZE);
     await Promise.all(
-      Array.from(pendingTagChecks.entries()).map(async ([key, info]) => {
+      batch.map(async ([key, info]) => {
         const verified = await verifyTag(
           info.owner,
           info.repoName,
