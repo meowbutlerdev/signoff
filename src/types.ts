@@ -229,6 +229,8 @@ export interface SoloBuilderMetrics {
   detectedGuardrailRules?: string[];
   /** Most recent PUBLIC release tag only (never populated from private repositories) */
   latestPublicReleaseTag?: string;
+  /** Repository label for latestPublicReleaseTag (strictly public; never populated from private repos) */
+  latestPublicReleaseRepo?: string;
 }
 
 export interface FetchDiagnostics {
@@ -281,7 +283,7 @@ export interface WorkMixSegment {
   label: string;
   count: number;
   percent: number;
-  accent: AccentColorKey;
+  accent: KpiAccentKey;
 }
 
 export interface GuardrailSummary {
@@ -303,6 +305,8 @@ export interface VerificationSummary {
   releaseReposCount: number;
   /** Strictly public release tag; undefined when releases are private-only or none */
   latestPublicReleaseTag?: string;
+  /** Strictly public repository label for latestPublicReleaseTag */
+  latestPublicReleaseRepo?: string;
   ciChecksPassed: number;
   ciChecksTotal: number;
   ciPassRate: number | null;

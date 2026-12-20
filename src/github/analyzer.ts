@@ -1,10 +1,11 @@
-import { formatNumber } from "../svg/primitives.js";
+import { formatNumber, formatReleaseRepoTag } from "../svg/primitives.js";
 import type {
   AccentColorKey,
   AnalyzedProfile,
   AuditLogItem,
   GuardrailSummary,
   HeroChecklistItem,
+  KpiAccentKey,
   KpiCardData,
   LookbackMonths,
   ProfileBadge,
@@ -102,10 +103,13 @@ export function selectDynamicTop4Kpis(
         ? `of ${formatNumber(s.ciChecksTotal)} rollup checks`
         : "verified green builds";
 
+  const latestRelease = resolveLatestPublicRelease(raw);
   const releaseSublabel =
-    s.releaseReposCount > 0
-      ? `across ${formatNumber(s.releaseReposCount)} ${s.releaseReposCount === 1 ? "repo" : "repos"}`
-      : "published releases";
+    s.releaseReposCount === 1 && latestRelease.tag && latestRelease.repo
+      ? formatReleaseRepoTag(latestRelease.repo, latestRelease.tag, 24, " ")
+      : s.releaseReposCount > 0
+        ? `across ${formatNumber(s.releaseReposCount)} ${s.releaseReposCount === 1 ? "repo" : "repos"}`
+        : "published releases";
 
   const candidates: CandidateKpi[] = [
     {
@@ -404,12 +408,12 @@ function buildWorkMixSegments(raw: RawGitHubData): {
   const rawBuckets: Array<{
     label: string;
     count: number;
-    accent: AccentColorKey;
+    accent: KpiAccentKey;
   }> = [
     { label: "Code Reviews", count: codeReviews, accent: "emerald" },
     { label: "Fix & Security", count: fixAndSecurity, accent: "crimson" },
     { label: "Refactor & Harden", count: refactorAndHarden, accent: "amber" },
-    { label: "Releases", count: releases, accent: "cyan" },
+    { label: "Releases", count: releases, accent: "indigo" },
   ];
 
   const active = rawBuckets.filter((b) => b.count > 0);
@@ -441,10 +445,20 @@ function buildWorkMixSegments(raw: RawGitHubData): {
   return { total, segments, fixAndSecurity, refactorAndHarden };
 }
 
+const GENERIC_GUARDRAIL_CHIPS = new Set([
+  "CI Workflows",
+  "Tests",
+  "AI Guardrails",
+]);
+
 function resolveDetectedGuardrailRules(raw: RawGitHubData): string[] {
   const explicit = raw.solo.detectedGuardrailRules;
   if (explicit && explicit.length > 0) {
-    return Array.from(new Set(explicit));
+    const unique = Array.from(new Set(explicit));
+    const specific = unique.filter((rule) => !GENERIC_GUARDRAIL_CHIPS.has(rule));
+    // When specific AI guardrail files exist, avoid duplicating generic CI/Tests
+    // chips that are already shown in the breakdown summary directly above.
+    return specific.length > 0 ? specific : unique;
   }
   const fallback: string[] = [];
   if (raw.solo.reposWithCi > 0) fallback.push("CI Workflows");
@@ -453,16 +467,28 @@ function resolveDetectedGuardrailRules(raw: RawGitHubData): string[] {
   return fallback;
 }
 
-function resolveLatestPublicReleaseTag(raw: RawGitHubData): string | undefined {
-  if (raw.solo.latestPublicReleaseTag?.trim()) {
-    return raw.solo.latestPublicReleaseTag.trim();
-  }
+function resolveLatestPublicRelease(raw: RawGitHubData): {
+  tag?: string;
+  repo?: string;
+} {
   const publicReleaseLog = raw.soloLogs.find(
     (log) => log.badge === "RELEASE" || log.source === "release"
   );
-  if (!publicReleaseLog) return undefined;
+  const explicitTag = raw.solo.latestPublicReleaseTag?.trim();
+  if (explicitTag) {
+    const explicitRepo = raw.solo.latestPublicReleaseRepo?.trim();
+    return {
+      tag: explicitTag,
+      repo: explicitRepo || publicReleaseLog?.repo?.trim() || undefined,
+    };
+  }
+  if (!publicReleaseLog) return {};
   const tagCandidate = publicReleaseLog.title.split(/\s+[—–-]\s+/)[0]?.trim();
-  return tagCandidate && tagCandidate.length <= 24 ? tagCandidate : undefined;
+  if (!tagCandidate || tagCandidate.length > 24) return {};
+  return {
+    tag: tagCandidate,
+    repo: publicReleaseLog.repo?.trim() || undefined,
+  };
 }
 
 export function analyzeProfile(
@@ -502,6 +528,7 @@ export function analyzeProfile(
     detectedRules: resolveDetectedGuardrailRules(raw),
   };
 
+  const latestRelease = resolveLatestPublicRelease(raw);
   const verification: VerificationSummary = {
     prReviews: raw.collaborator.prReviews,
     substantiveReviewRatio: raw.collaborator.substantiveReviewRatio ?? null,
@@ -509,7 +536,8 @@ export function analyzeProfile(
     externalMergedPrs: raw.collaborator.externalMergedPrs,
     shippedReleases: raw.solo.shippedReleases,
     releaseReposCount: raw.solo.releaseReposCount,
-    latestPublicReleaseTag: resolveLatestPublicReleaseTag(raw),
+    latestPublicReleaseTag: latestRelease.tag,
+    latestPublicReleaseRepo: latestRelease.repo,
     ciChecksPassed: raw.solo.ciChecksPassed,
     ciChecksTotal: raw.solo.ciChecksTotal,
     ciPassRate: raw.collaborator.ciPassRate,
