@@ -235,7 +235,8 @@ name: Update Signoff Profile
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    # 建议避开 00:00 UTC 整点高峰（GitHub Actions 可能会延迟或丢弃整点定时任务）
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -256,7 +257,7 @@ jobs:
 
 ### 第 5 步：首次手动运行
 打开仓库顶部 **Actions** 标签页 → 选择 **Update Signoff Profile** → 点击 **Run workflow**。  
-约 1 分钟后，Signoff 会在 `assets/signoff/` 下生成 SVG 并自动更新 `README.md`。此后每天 `00:00 UTC`（北京时间 08:00）自动刷新。
+约 1 分钟后，Signoff 会在 `assets/signoff/` 下生成 SVG 并自动更新 `README.md`。此后每天按你配置的定时规则（如 `03:17 UTC`，北京时间 11:17）自动刷新，建议避开 `00:00 UTC` 整点并自定义任意非高峰时间。
 
 ### 第 6 步（可选）：配置 `GH_PAT` 统计私有与组织仓库数据
 默认 `GITHUB_TOKEN` 无需配置 Secret 即可统计全部公开活动。仅当需要**纳入私有／组织仓库的数值统计**（`include_private_stats: "true"`），或希望获得 **5 倍免费 API 配额**（1,000 → 5,000 点/小时，适合高活跃账号使用 `lookback_months: "all"`）时，按以下方式配置：
@@ -476,6 +477,8 @@ Signoff 不预设默认服务商。请将服务商 API 密钥保存为仓库 Sec
   右侧标签（`APPROVED`、`MERGED`、`CI PASSED`、`SIGNED`）仅在检测到真实验证信号时显示；未配置 CI 且未签名的直接推送会留白，以便为提交标题留出更多展示空间。
 - **如果 GitHub API 临时故障，主页卡片会坏掉吗？**  
   默认开启 `preserve_on_error: "true"`，接口异常时会完整保留 `assets/signoff/` 中的现有 SVG，不会用回退数据覆盖。
+- **为什么定时工作流偶尔会延迟或未触发？**  
+  GitHub Actions 在整点（尤其是 `00:00 UTC`）负载极高，定时任务可能会被延迟甚至丢弃。建议将 `cron` 改为任意非整点时间（例如 `17 3 * * *`）。此外，公开仓库若连续 60 天无提交活动，GitHub 会自动停用定时工作流，届时在 **Actions** 标签页重新启用即可。
 
 ---
 

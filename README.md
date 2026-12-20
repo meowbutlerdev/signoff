@@ -235,7 +235,8 @@ name: Update Signoff Profile
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    # Pick any off-peak UTC time (avoid 00:00 UTC, which GitHub Actions may delay or drop)
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -256,7 +257,7 @@ Go to your profile repository's **Settings → Actions → General → Workflow 
 
 ### Step 5. Run the workflow once
 Open the **Actions** tab → select **Update Signoff Profile** → click **Run workflow**.  
-Within a minute, Signoff generates SVGs under `assets/signoff/` and updates your `README.md` automatically. After that, it refreshes daily at `00:00 UTC`.
+Within a minute, Signoff generates SVGs under `assets/signoff/` and updates your `README.md` automatically. After that, it refreshes daily on your configured schedule (choose any off-peak minute/hour instead of `00:00 UTC` to avoid GitHub Actions queue drops).
 
 ### Step 6 (Optional). Include private or organization stats with `GH_PAT`
 By default, `GITHUB_TOKEN` reads your public activity with zero secret setup. Add a Personal Access Token only if you want **private/org numeric stats** (`include_private_stats: "true"`) or **5× higher free API quota** (1,000 → 5,000 points/hr, helpful for `lookback_months: "all"` on very active accounts).
@@ -476,6 +477,8 @@ Right-side status tags appear only when backed by a verified GitHub signal (cust
   Right-side tags (`APPROVED`, `MERGED`, `CI PASSED`, `SIGNED`) only appear when a verified signal exists. Direct unsigned commits without CI leave the right column blank so commit titles get more room.
 - **What happens if the GitHub API has a temporary outage?**  
   With `preserve_on_error: "true"` (default), existing SVGs in `assets/signoff/` are kept untouched rather than overwritten with fallback data.
+- **Why was my scheduled workflow occasionally delayed or skipped?**  
+  GitHub Actions experiences heavy load at the top of the hour—especially `00:00 UTC`—which can cause scheduled runs to be delayed or dropped. Pick any off-peak minute and hour (e.g. `17 3 * * *`), and note that GitHub automatically disables scheduled workflows in public repositories with no commits for 60 consecutive days (re-enable from the **Actions** tab if needed).
 
 ---
 
