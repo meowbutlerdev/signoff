@@ -7,6 +7,7 @@ import type {
   HeroChecklistItem,
   KpiAccentKey,
   KpiCardData,
+  KpiKey,
   LookbackMonths,
   ProfileBadge,
   ProfileConfig,
@@ -62,7 +63,7 @@ function inferStampState(raw: RawGitHubData): StampState {
 }
 
 interface CandidateKpi {
-  key: string;
+  key: KpiKey;
   active: boolean;
   priority: number;
   card: KpiCardData;
@@ -71,11 +72,12 @@ interface CandidateKpi {
 /**
  * Dynamic Top-4 KPI selector:
  * Evaluates 7 focused engineering verification signals in priority order,
- * automatically promoting non-zero metrics. Each KPI owns a distinct fixed
- * identity color so shifts in Top-4 are immediately recognizable.
+ * honoring any user-pinned KPIs first and automatically promoting non-zero
+ * metrics for remaining slots. Each KPI owns a distinct fixed identity color.
  */
 export function selectDynamicTop4Kpis(
-  raw: RawGitHubData
+  raw: RawGitHubData,
+  pinKpis: readonly KpiKey[] = []
 ): [KpiCardData, KpiCardData, KpiCardData, KpiCardData] {
   const { collaborator: c, solo: s } = raw;
 
@@ -195,15 +197,35 @@ export function selectDynamicTop4Kpis(
     .filter((item) => item.active)
     .sort((a, b) => b.priority - a.priority);
 
-  const fallbackOrder = [
+  const fallbackOrder: KpiKey[] = [
     "guardrailed_repos",
     "shipped_releases",
     "ci_checks",
     "hardening_ratio",
   ];
-  const selected: CandidateKpi[] = [...activeOnes.slice(0, 4)];
-  const selectedKeys = new Set(selected.map((item) => item.key));
+  const selected: CandidateKpi[] = [];
+  const selectedKeys = new Set<KpiKey>();
 
+  // 1) User-pinned KPIs first (in exact requested order)
+  for (const pinnedKey of pinKpis) {
+    if (selected.length >= 4) break;
+    if (selectedKeys.has(pinnedKey)) continue;
+    const found = candidates.find((cItem) => cItem.key === pinnedKey);
+    if (found) {
+      selected.push(found);
+      selectedKeys.add(found.key);
+    }
+  }
+
+  // 2) Remaining active KPIs by priority
+  for (const item of activeOnes) {
+    if (selected.length >= 4) break;
+    if (selectedKeys.has(item.key)) continue;
+    selected.push(item);
+    selectedKeys.add(item.key);
+  }
+
+  // 3) Fallback defaults if fewer than 4 active signals exist
   for (const key of fallbackOrder) {
     if (selected.length >= 4) break;
     if (selectedKeys.has(key)) continue;
@@ -327,6 +349,22 @@ function resolveVerificationStatusKey(
   return undefined;
 }
 
+function applyVerificationTag(
+  item: AuditLogItem,
+  allowedStatuses: ReadonlySet<VerificationStatusKey>,
+  statusLabels: ProfileConfig["statusLabels"]
+): AuditLogItem {
+  const statusKey = resolveVerificationStatusKey(item);
+  const shouldShow = statusKey !== undefined && allowedStatuses.has(statusKey);
+  const customLabel =
+    shouldShow && statusKey ? statusLabels[statusKey] : undefined;
+  return {
+    ...item,
+    verificationStatus: shouldShow ? statusKey : undefined,
+    verificationTag: shouldShow ? (customLabel ?? statusKey) : undefined,
+  };
+}
+
 function buildUnifiedAuditLogs(
   raw: RawGitHubData,
   config: ProfileConfig
@@ -334,6 +372,7 @@ function buildUnifiedAuditLogs(
   const allowedSources = new Set(config.auditLogSources);
   const allowedStatuses = new Set(config.showVerificationStatuses);
   const limit = Math.max(1, Math.min(10, config.auditLogLimit));
+  const strategy = config.auditLogStrategy ?? "chronological";
 
   const manualLogs: AuditLogItem[] = allowedSources.has("adr")
     ? config.adrLogs.map((entry, idx) => ({
@@ -357,23 +396,91 @@ function buildUnifiedAuditLogs(
 
   const combined: AuditLogItem[] = [...manualLogs];
   const seen = new Set(combined.map((l) => `${l.hash}-${l.title}`));
+  const remainingSlots = Math.max(0, limit - combined.length);
 
+  if (remainingSlots === 0) {
+    return combined.slice(0, limit);
+  }
+
+  const uniqueAuto: AuditLogItem[] = [];
   for (const item of autoMerged) {
-    if (combined.length >= limit) break;
     const key = `${item.hash}-${item.title}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    uniqueAuto.push(item);
+  }
 
-    const statusKey = resolveVerificationStatusKey(item);
-    const shouldShow = statusKey !== undefined && allowedStatuses.has(statusKey);
-    const customLabel =
-      shouldShow && statusKey ? config.statusLabels[statusKey] : undefined;
+  if (strategy !== "balanced") {
+    for (const item of uniqueAuto.slice(0, remainingSlots)) {
+      combined.push(
+        applyVerificationTag(item, allowedStatuses, config.statusLabels)
+      );
+    }
+    return combined.slice(0, limit);
+  }
 
-    combined.push({
-      ...item,
-      verificationStatus: shouldShow ? statusKey : undefined,
-      verificationTag: shouldShow ? (customLabel ?? statusKey) : undefined,
-    });
+  // Balanced strategy: guarantee high-signal source diversity (release, review, pr, commit)
+  // and cap single-repo dominance before filling remaining slots chronologically.
+  const picked: AuditLogItem[] = [];
+  const pickedKeys = new Set<string>();
+  const repoCounts = new Map<string, number>();
+  const maxPerRepo = Math.max(2, Math.ceil(remainingSlots / 2));
+
+  const pickItem = (item: AuditLogItem) => {
+    const key = `${item.hash}-${item.title}`;
+    picked.push(item);
+    pickedKeys.add(key);
+    const repoKey = item.repo.toLowerCase();
+    repoCounts.set(repoKey, (repoCounts.get(repoKey) ?? 0) + 1);
+  };
+
+  // Pass 1: 1 newest item per high-signal source type, preferring unseen repos
+  const sourcePriority: Array<"release" | "review" | "pr" | "commit"> = [
+    "release",
+    "review",
+    "pr",
+    "commit",
+  ];
+  for (const src of sourcePriority) {
+    if (picked.length >= remainingSlots) break;
+    const candidatesForSource = uniqueAuto.filter(
+      (item) =>
+        !pickedKeys.has(`${item.hash}-${item.title}`) &&
+        inferSource(item) === src
+    );
+    if (candidatesForSource.length === 0) continue;
+    const unseenRepoCandidate = candidatesForSource.find(
+      (item) => (repoCounts.get(item.repo.toLowerCase()) ?? 0) === 0
+    );
+    pickItem(unseenRepoCandidate ?? candidatesForSource[0]);
+  }
+
+  // Pass 2: Fill remaining slots chronologically while respecting per-repo cap
+  for (const item of uniqueAuto) {
+    if (picked.length >= remainingSlots) break;
+    const key = `${item.hash}-${item.title}`;
+    if (pickedKeys.has(key)) continue;
+    const repoKey = item.repo.toLowerCase();
+    if ((repoCounts.get(repoKey) ?? 0) >= maxPerRepo) continue;
+    pickItem(item);
+  }
+
+  // Pass 3: Relax repo cap if slots still remain
+  for (const item of uniqueAuto) {
+    if (picked.length >= remainingSlots) break;
+    const key = `${item.hash}-${item.title}`;
+    if (pickedKeys.has(key)) continue;
+    pickItem(item);
+  }
+
+  // Sort picked auto items newest-first so the rendered timeline reads chronologically
+  picked.sort((a, b) =>
+    (b.sortKey ?? b.date).localeCompare(a.sortKey ?? a.date)
+  );
+  for (const item of picked) {
+    combined.push(
+      applyVerificationTag(item, allowedStatuses, config.statusLabels)
+    );
   }
 
   return combined.slice(0, limit);
@@ -495,9 +602,10 @@ export function analyzeProfile(
   raw: RawGitHubData,
   config: ProfileConfig
 ): AnalyzedProfile {
+  const pinKpis = config.pinKpis ? Array.from(new Set(config.pinKpis)).slice(0, 4) : [];
   const profileBadge = inferProfileBadge(raw);
   const stampState = inferStampState(raw);
-  const kpis = selectDynamicTop4Kpis(raw);
+  const kpis = selectDynamicTop4Kpis(raw, pinKpis);
   const checklistItems = buildUnifiedChecklist(raw);
   const workMix = buildWorkMixSegments(raw);
   const auditLogs = buildUnifiedAuditLogs(raw, config);
@@ -546,6 +654,8 @@ export function analyzeProfile(
     inspectedCommits: raw.solo.inspectedCommits,
     fixAndSecurityCommits: workMix.fixAndSecurity,
     refactorAndHardenCommits: workMix.refactorAndHarden,
+    signedCommits: raw.solo.signedCommits,
+    signedCommitsRatio: raw.solo.signedCommitsRatio,
     hasLocalVerifiedSignature: raw.solo.signedCommits > 0,
   };
 
@@ -569,6 +679,7 @@ export function analyzeProfile(
     includePrivateStats: raw.includePrivateStats,
     guardrails,
     verification,
+    pinKpis,
     kpis,
     checklistTitle: "ENGINEERING CHECKLIST",
     checklistItems,
