@@ -483,6 +483,14 @@ describe("Config Loader & Token Resolution", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("keeps action.yml free of invalid secrets expressions that fail GitHub Actions parsing", () => {
+    const actionYml = fs.readFileSync(
+      path.resolve(process.cwd(), "action.yml"),
+      "utf8"
+    );
+    expect(actionYml).not.toMatch(/\$\{\{\s*secrets\./);
+  });
 });
 
 describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
