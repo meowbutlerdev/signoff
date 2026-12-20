@@ -4,7 +4,7 @@
  */
 export const RATE_LIMIT_FLOOR = 100;
 
-export const GITHUB_USER_AGENT = "signoff-github-action/1.0";
+export const GITHUB_USER_AGENT = "signoff-github-action/1.1";
 
 async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
