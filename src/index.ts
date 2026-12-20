@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadConfig, resolveGitHubToken } from "./config/loader.js";
+import {
+  loadConfig,
+  resolveAiApiKey,
+  resolveGitHubToken,
+} from "./config/loader.js";
 import { autoCommitChanges } from "./git/committer.js";
 import { analyzeProfile } from "./github/analyzer.js";
 import { fetchGitHubAuditData } from "./github/fetcher.js";
@@ -173,6 +177,7 @@ export async function run(options?: {
 
   const config = loadConfig({ cwd, env });
   const { token } = resolveGitHubToken(env);
+  const aiApiKey = resolveAiApiKey(env);
 
   console.log(
     `[signoff] Fetching unified GitHub audit telemetry for @${config.username} (token: ${
@@ -190,6 +195,8 @@ export async function run(options?: {
     hardeningKeywords: config.hardeningKeywords,
     excludeKeywords: config.excludeKeywords,
     aiClassifier: config.aiClassifier,
+    aiBaseUrl: config.aiBaseUrl,
+    aiApiKey,
     aiModel: config.aiModel,
   });
 

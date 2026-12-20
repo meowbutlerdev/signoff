@@ -17,21 +17,87 @@ const VALID_BADGES = new Set<AuditBadgeType>([
   "SECURITY",
 ]);
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 /**
- * Opt-in GitHub Models batch classifier for ambiguous/unclassified commits.
- * Uses the user's existing GITHUB_TOKEN — zero external API keys required.
- * Never throws; gracefully returns an empty map on any network/auth error.
+ * Validates and normalizes an OpenAI-compatible base URL into a
+ * `/chat/completions` endpoint URL.
+ * Allows `https://` for any host and `http://` only for loopback addresses.
  */
-export async function classifyUnmatchedWithGitHubModels(options: {
+export function resolveChatCompletionsUrl(baseUrl: string): string | null {
+  const trimmed = baseUrl.trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const isHttps = parsed.protocol === "https:";
+  const isLocalHttp =
+    parsed.protocol === "http:" &&
+    LOCAL_HOSTS.has(parsed.hostname.toLowerCase());
+  if (!isHttps && !isLocalHttp) return null;
+
+  const cleanPath = parsed.pathname.replace(/\/+$/, "");
+  parsed.pathname = cleanPath.endsWith("/chat/completions")
+    ? cleanPath
+    : `${cleanPath}/chat/completions`;
+  return parsed.toString();
+}
+
+/**
+ * Strips optional Markdown code fences (e.g. ```json ... ```) returned by some
+ * OpenAI-compatible providers before JSON parsing.
+ */
+export function stripJsonCodeFence(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i);
+  return match ? match[1].trim() : trimmed;
+}
+
+/**
+ * Opt-in OpenAI-compatible Chat Completions batch classifier for ambiguous
+ * public commits. Requires explicit `baseUrl`, `apiKey`, and `model` (no
+ * hardcoded default provider). Never throws; gracefully returns an empty map
+ * on missing config, invalid URL, or any network/provider error.
+ */
+export async function classifyUnmatchedWithAi(options: {
   candidates: AiCommitCandidate[];
-  token: string;
+  baseUrl: string;
+  apiKey: string;
   model: string;
   timeoutMs?: number;
 }): Promise<Map<string, AiClassificationOutcome>> {
   const results = new Map<string, AiClassificationOutcome>();
-  const { candidates, token, model, timeoutMs = 8000 } = options;
+  const { candidates, timeoutMs = 8000 } = options;
+  const baseUrl = options.baseUrl.trim();
+  const apiKey = options.apiKey.trim();
+  const model = options.model.trim();
 
-  if (!token || candidates.length === 0) return results;
+  if (candidates.length === 0) return results;
+
+  const missing: string[] = [];
+  if (!baseUrl) missing.push("ai_base_url");
+  if (!apiKey) missing.push("ai_api_key");
+  if (!model) missing.push("ai_model");
+
+  if (missing.length > 0) {
+    console.warn(
+      `[signoff] AI classifier is enabled, but required setting(s) are missing: ${missing.join(", ")}. Continuing without AI classification.`
+    );
+    return results;
+  }
+
+  const endpoint = resolveChatCompletionsUrl(baseUrl);
+  if (!endpoint) {
+    console.warn(
+      `[signoff] Invalid ai_base_url ("${baseUrl}"). Must be a valid https:// URL (or http://localhost for local testing). Continuing without AI classification.`
+    );
+    return results;
+  }
 
   const batch = candidates.slice(0, 20);
   const controller = new AbortController();
@@ -46,40 +112,39 @@ export async function classifyUnmatchedWithGitHubModels(options: {
       JSON.stringify(batch),
     ].join("\n");
 
-    const response = await fetch(
-      "https://models.github.ai/inference/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are a strict software engineering commit classifier. Output valid JSON only.",
-            },
-            { role: "user", content: prompt },
-          ],
-        }),
-        signal: controller.signal,
-      }
-    );
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a strict software engineering commit classifier. Output valid JSON only.",
+          },
+          { role: "user", content: prompt },
+        ],
+      }),
+      signal: controller.signal,
+    });
 
     if (!response.ok) {
-      const hint =
-        response.status === 401 || response.status === 403
-          ? " Ensure your workflow grants `permissions: models: read`."
-          : "";
+      let hint = "";
+      if (response.status === 401 || response.status === 403) {
+        hint = " Verify your ai_api_key secret and provider permissions.";
+      } else if (response.status === 404) {
+        hint = " Verify your ai_base_url and ai_model ID.";
+      } else if (response.status === 429) {
+        hint = " Provider rate limit or quota exceeded.";
+      }
       console.warn(
-        `[signoff] GitHub Models AI classifier returned HTTP ${response.status} for model "${model}".${hint} Continuing without AI classification.`
+        `[signoff] AI classifier returned HTTP ${response.status} from ${endpoint} for model "${model}".${hint} Continuing without AI classification.`
       );
       return results;
     }
@@ -90,7 +155,7 @@ export async function classifyUnmatchedWithGitHubModels(options: {
     const rawText = payload.choices?.[0]?.message?.content;
     if (!rawText) return results;
 
-    const parsed = JSON.parse(rawText) as {
+    const parsed = JSON.parse(stripJsonCodeFence(rawText)) as {
       items?: Array<{ id?: string; isHardening?: boolean; badge?: string }>;
     };
 
@@ -104,9 +169,7 @@ export async function classifyUnmatchedWithGitHubModels(options: {
   } catch (err) {
     // Graceful fallback: never break profile generation because of optional AI
     const msg = err instanceof Error ? err.message : String(err);
-    console.warn(
-      `[signoff] GitHub Models AI classifier skipped due to error: ${msg}`
-    );
+    console.warn(`[signoff] AI classifier skipped due to error: ${msg}`);
   } finally {
     clearTimeout(timer);
   }

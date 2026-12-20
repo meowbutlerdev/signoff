@@ -75,11 +75,19 @@ inputs:
     required: false
     default: ""
   ai_classifier:
-    description: "Opt-in GitHub Models AI classifier for ambiguous commits (default: false; uses GITHUB_TOKEN, no external API key)."
+    description: "Opt-in OpenAI-compatible AI classifier for ambiguous public commits (default: false; requires ai_base_url, ai_api_key, and ai_model)."
+    required: false
+    default: ""
+  ai_base_url:
+    description: "OpenAI-compatible API base URL when ai_classifier is true (e.g. https://generativelanguage.googleapis.com/v1beta/openai, https://api.groq.com/openai/v1, https://openrouter.ai/api/v1, https://api.openai.com/v1)."
+    required: false
+    default: ""
+  ai_api_key:
+    description: "API key for the configured OpenAI-compatible provider when ai_classifier is true (pass via GitHub Actions secret, e.g. ${{ secrets.AI_API_KEY }})."
     required: false
     default: ""
   ai_model:
-    description: "GitHub Models model ID when ai_classifier is true (default: openai/gpt-4o-mini)."
+    description: "Model ID for the configured OpenAI-compatible provider when ai_classifier is true (e.g. gemini-2.5-flash, openai/gpt-oss-20b, openrouter/free, gpt-4o-mini)."
     required: false
     default: ""
   dry_run:

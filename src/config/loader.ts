@@ -107,7 +107,8 @@ const yamlConfigSchema = z
     auto_commit: z.boolean().optional(),
     commit_message: z.string().min(1).max(120).optional(),
     ai_classifier: z.boolean().optional(),
-    ai_model: z.string().min(1).max(80).optional(),
+    ai_base_url: z.string().min(1).max(300).optional(),
+    ai_model: z.string().min(1).max(120).optional(),
     modules: z.array(moduleKeySchema).min(1).max(4).optional(),
     audit_log_limit: z.number().int().min(1).max(10).optional(),
     audit_log_sources: z.array(auditSourceSchema).min(1).max(5).optional(),
@@ -273,6 +274,15 @@ export function resolveGitHubToken(env: NodeJS.ProcessEnv = process.env): {
   return { token: "", hasPat: false };
 }
 
+export function resolveAiApiKey(env: NodeJS.ProcessEnv = process.env): string {
+  return (
+    readActionInput(env, "ai_api_key") ??
+    env.SIGNOFF_AI_API_KEY?.trim() ??
+    env.AI_API_KEY?.trim() ??
+    ""
+  );
+}
+
 function assertSafeWorkspacePath(
   cwd: string,
   targetPath: string,
@@ -381,11 +391,17 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
     parsedYaml.ai_classifier ?? false
   );
 
+  const aiBaseUrl =
+    readActionInput(env, "ai_base_url") ??
+    env.SIGNOFF_AI_BASE_URL?.trim() ??
+    parsedYaml.ai_base_url?.trim() ??
+    "";
+
   const aiModel =
     readActionInput(env, "ai_model") ??
     env.SIGNOFF_AI_MODEL?.trim() ??
-    parsedYaml.ai_model ??
-    "openai/gpt-4o-mini";
+    parsedYaml.ai_model?.trim() ??
+    "";
 
   const layout = parseLayout(
     readActionInput(env, "layout") ?? env.SIGNOFF_LAYOUT,
@@ -453,6 +469,7 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
     autoCommit,
     commitMessage,
     aiClassifier,
+    aiBaseUrl,
     aiModel,
     modules,
     auditLogLimit,

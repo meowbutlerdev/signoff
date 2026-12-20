@@ -1,5 +1,5 @@
 import { graphql } from "@octokit/graphql";
-import { classifyUnmatchedWithGitHubModels } from "../classifier/ai-models.js";
+import { classifyUnmatchedWithAi } from "../classifier/ai-models.js";
 import { classifyEngineeringWork } from "../classifier/index.js";
 import type {
   AuditLogItem,
@@ -77,6 +77,8 @@ export interface FetchGitHubOptions {
   hardeningKeywords?: string[];
   excludeKeywords?: string[];
   aiClassifier?: boolean;
+  aiBaseUrl?: string;
+  aiApiKey?: string;
   aiModel?: string;
   now?: Date;
   graphqlClient?: GraphQLClient;
@@ -95,7 +97,9 @@ export async function fetchGitHubAuditData(
     hardeningKeywords = [],
     excludeKeywords = [],
     aiClassifier = false,
-    aiModel = "openai/gpt-4o-mini",
+    aiBaseUrl = "",
+    aiApiKey = "",
+    aiModel = "",
   } = options;
   const now = options.now ?? new Date();
   const warnings: string[] = [];
@@ -523,17 +527,18 @@ export async function fetchGitHubAuditData(
     }
   }
 
-  // Optional Opt-in GitHub Models AI pass for ambiguous public commits
+  // Optional Opt-in OpenAI-compatible AI pass for ambiguous public commits
   if (aiClassifier && unmatchedCommits.length > 0) {
     unmatchedCommits.sort((a, b) =>
       b.commit.committedDate.localeCompare(a.commit.committedDate)
     );
-    const aiMap = await classifyUnmatchedWithGitHubModels({
+    const aiMap = await classifyUnmatchedWithAi({
       candidates: unmatchedCommits.map((u) => ({
         id: u.id,
         headline: u.commit.messageHeadline,
       })),
-      token,
+      baseUrl: aiBaseUrl,
+      apiKey: aiApiKey,
       model: aiModel,
     });
 

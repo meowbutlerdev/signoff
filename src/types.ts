@@ -163,6 +163,7 @@ export interface ProfileConfig {
   autoCommit: boolean;
   commitMessage: string;
   aiClassifier: boolean;
+  aiBaseUrl: string;
   aiModel: string;
   modules: ModuleKey[];
   auditLogLimit: number;
