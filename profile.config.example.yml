@@ -10,10 +10,10 @@ status: "AUDITING PRODUCTION"
 
 # ── Layout & Output Paths ──────────────────────────────────────────────────────
 # Available layouts:
-#   telemetry (default, compact ~800x220 dashboard)
-#   bento     (compact ~840x260 modular grid)
-#   passport  (compact ~760x240 audit passport)
-#   terminal  (compact ~720x230 CLI output, dynamic height)
+#   telemetry (default, compact 800x246 dashboard)
+#   bento     (compact 840x290 modular grid)
+#   passport  (compact 760x264 audit passport)
+#   terminal  (compact 720x dynamic CLI output)
 #   full      (classic 4-card dashboard: hero, ledger, audit-log, signoff)
 layout: "telemetry"
 
@@ -35,6 +35,12 @@ modules:
   - ledger
   - audit-log
   - signoff
+
+# Optional: pin up to 4 KPIs in exact priority order (telemetry, bento, full ledger)
+# Available: pr_reviews, merged_prs, guardrailed_repos, shipped_releases, ci_checks, hardening_ratio, signed_commits
+# pin_kpis:
+#   - hardening_ratio
+#   - signed_commits
 
 output_dir: "assets/signoff"
 readme_path: "README.md"
@@ -60,6 +66,9 @@ audit_log_sources:
   - pr
   - release
   - commit
+
+# Audit log ordering strategy: chronological (default) | balanced (ensures source/repo diversity)
+audit_log_strategy: "chronological"
 
 # Which verified status tags appear on the right side of rows:
 # Available: APPROVED, MERGED, CI PASSED, SIGNED, RELEASED

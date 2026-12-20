@@ -31,15 +31,15 @@ GitHub 프로필에 다크/라이트 자동 대응 엔지니어링 검증·활�
 
 | 레이아웃 | 크기 | 생성 파일 | 특징 |
 | --- | --- | --- | --- |
-| **`telemetry`** *(기본값)* | `800×220` | `telemetry-{dark,light}.svg` | 품질 가드레일 커버리지 바, 핵심 4개 지표, Code Hygiene(코드 건전성) 바를 한 장에 압축한 대시보드 |
-| **`bento`** | `840×260` | `bento-{dark,light}.svg` | 도넛 차트와 검증 지표 타일로 구성된 모듈형 벤토 그리드 |
-| **`passport`** | `760×240` | `passport-{dark,light}.svg` | 항목별 요약(`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`)과 원형 검증 스탬프 |
+| **`telemetry`** *(기본값)* | `800×246` | `telemetry-{dark,light}.svg` | 품질 가드레일 커버리지 바, 핵심 4개 지표, Code Hygiene(코드 건전성) 바를 한 장에 압축한 대시보드 |
+| **`bento`** | `840×290` | `bento-{dark,light}.svg` | 도넛 차트와 검증 지표 타일로 구성된 모듈형 벤토 그리드 |
+| **`passport`** | `760×264` | `passport-{dark,light}.svg` | 항목별 요약(`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`)과 원형 검증 스탬프 |
 | **`terminal`** | `720×가변` | `terminal-{dark,light}.svg` | CLI 출력 스타일; 0건 항목을 자동으로 숨기고 표시 줄 수에 맞춰 높이 조절 |
 | **`full`** | `880px` × 4 | `{hero,ledger,audit-log,signoff}-{dark,light}.svg` | `modules`로 원하는 카드만 골라 조합할 수 있는 4카드 전체 대시보드 |
 
 > **미리보기 참고:** 아래 컴팩트 레이아웃 4종은 **Hybrid** 프로필(로컬 서명 커밋 있음 → `[✓ GPG/SSH]` 배지 표시)과 **Solo** 프로필(서명 커밋 없음 → `[✓ GPG/SSH]` 배지 자동 생략)을 함께 보여줍니다.
 
-### 1. `telemetry` (기본값 · 800×220)
+### 1. `telemetry` (기본값 · 800×246)
 
 <div align="center">
 
@@ -73,7 +73,7 @@ GitHub 프로필에 다크/라이트 자동 대응 엔지니어링 검증·활�
 
 </details>
 
-### 2. `bento` (모듈형 그리드 · 840×260)
+### 2. `bento` (모듈형 그리드 · 840×290)
 
 <div align="center">
 
@@ -107,7 +107,7 @@ GitHub 프로필에 다크/라이트 자동 대응 엔지니어링 검증·활�
 
 </details>
 
-### 3. `passport` (패스포트 스타일 · 760×240)
+### 3. `passport` (패스포트 스타일 · 760×264)
 
 <div align="center">
 
@@ -325,9 +325,17 @@ colors:
   crimson: "#F85149" # FIX, SECURITY
 ```
 
-### `audit-log` 소스 필터 및 우측 상태 라벨 변경 (`audit_log_sources`, `status_labels`)
+### 원하는 KPI 고정 (`pin_kpis`)
+`telemetry`, `bento`, `full`(`ledger`) 레이아웃에서 최대 4개 KPI를 지정한 우선순위로 상단에 고정할 수 있습니다.
+```yaml
+# 사용 가능한 키: pr_reviews, merged_prs, guardrailed_repos, shipped_releases, ci_checks, hardening_ratio, signed_commits
+pin_kpis: [hardening_ratio, signed_commits]
+```
+
+### `audit-log` 다양성 선별, 소스 필터 및 우측 상태 라벨 변경 (`audit_log_strategy`, `audit_log_sources`, `status_labels`)
 ```yaml
 audit_log_limit: 5 # 1~10
+audit_log_strategy: "balanced" # chronological (기본값) | balanced (소스·저장소 다양성 보장)
 audit_log_sources: [adr, review, pr, release, commit]
 show_verification_statuses: [APPROVED, MERGED, CI PASSED, SIGNED] # RELEASED 추가 가능
 status_labels:
@@ -380,7 +388,9 @@ adr_logs:
 | `clickable_audit_log` | `"true"` | `audit-log`를 행별 클릭 링크 SVG로 분할 (`"false"` 시 단일 정적 SVG) |
 | `period_display` | *(레이아웃 기본값)* | 기간 표시 위치 (`card,hero,ledger,signoff,readme`) 또는 `none` |
 | `modules` | `hero,ledger,audit-log,signoff` | 렌더링할 모듈 목록 (`full` 레이아웃 전용) |
+| `pin_kpis` | *(없음)* | 상단에 우선 고정할 KPI 키 목록 (최대 4개: `pr_reviews,merged_prs,guardrailed_repos,shipped_releases,ci_checks,hardening_ratio,signed_commits`) |
 | `audit_log_limit` | `5` | `audit-log` 표시 행 수 (`1~10`) |
+| `audit_log_strategy` | `chronological` | `audit-log` 선별 전략: `chronological`(최신순) 또는 `balanced`(소스·저장소 다양성 우선 후 최신순 보충) |
 | `lookback_months` | `12` | 집계 기간(개월, `1+`) 또는 전체 기간(`"all"`) |
 | `has_pat` | `"false"` | PAT 전달 시 `"true"` (`ghp_`, `github_pat_`, `gho_` 접두사는 자동 감지) |
 | `include_private_stats` | `"false"` | 비공개 저장소 수치 통계 포함 (제목·태그는 절대 비노출) |

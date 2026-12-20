@@ -34,11 +34,11 @@ const CI_ROOT_FILES = new Set([
   ".woodpecker.yaml",
 ]);
 
-const EXACT_TEST_DIRS_LOWER = new Set(["tests", "test", "__tests__"]);
+const EXACT_TEST_DIRS_LOWER = new Set(["tests", "test", "__tests__", "e2e"]);
 const TEST_DIR_SUFFIX_RE = /(?:Tests|UITests|\.Tests|\.Test|_tests|_test)$/;
 const RUBY_SPEC_SIGNALS = new Set([".rspec", "Gemfile", "Rakefile"]);
 const TEST_CONFIG_FILE_RE =
-  /^(?:vitest\.config\.(?:[cm]?[jt]s)|jest\.config\.(?:[cm]?[jt]s|json)|playwright\.config\.(?:[cm]?[jt]s)|cypress\.config\.(?:[cm]?[jt]s)|karma\.conf\.[jt]s|ava\.config\.[cm]?[jt]s|\.mocharc\.(?:json|ya?ml|[cm]?js)|mocha\.opts|pytest\.ini|\.rspec|phpunit\.xml(?:\.dist)?)$/i;
+  /^(?:vitest\.(?:config|workspace)\.(?:[cm]?[jt]s)|jest\.(?:config|preset)\.(?:[cm]?[jt]s|json)|playwright\.config\.(?:[cm]?[jt]s)|cypress\.config\.(?:[cm]?[jt]s)|wdio\.conf\.(?:[cm]?[jt]s)|karma\.conf\.[jt]s|ava\.config\.[cm]?[jt]s|\.mocharc\.(?:json|ya?ml|[cm]?js)|mocha\.opts|pytest\.ini|conftest\.py|tox\.ini|noxfile\.py|\.rspec|phpunit\.xml(?:\.dist)?|testng\.xml|kotest\.properties)$/i;
 
 function hasRepoCi(
   rootNames: ReadonlySet<string>,
@@ -62,8 +62,10 @@ const SRC_TEST_DIRS_LOWER = new Set([
   "__tests__",
   "androidtest",
   "testfixtures",
+  "e2e",
+  "spec",
 ]);
-const SRC_TEST_FILE_RE = /(?:_test\.go|\.(?:test|spec)\.[cm]?[jt]sx?)$/i;
+const SRC_TEST_FILE_RE = /(?:_test\.(?:go|rs)|\.(?:test|spec)\.[cm]?[jt]sx?)$/i;
 
 function hasRepoTests(
   rootNames: ReadonlySet<string>,
@@ -159,12 +161,6 @@ export function detectRepoGuardrailRules(
   srcTypes?: ReadonlyMap<string, string>
 ): string[] {
   const rules: string[] = [];
-  if (hasRepoCi(rootNames, githubEntries, rootTypes)) {
-    rules.push("CI Workflows");
-  }
-  if (hasRepoTests(rootNames, rootTypes, srcEntries, srcTypes)) {
-    rules.push("Tests");
-  }
   for (const file of AI_GUARDRAIL_FILES) {
     if (rootNames.has(file)) {
       rules.push(file);
@@ -174,6 +170,12 @@ export function detectRepoGuardrailRules(
     if (githubEntries.has(file)) {
       rules.push(file === "instructions" ? ".github/instructions" : file);
     }
+  }
+  if (hasRepoCi(rootNames, githubEntries, rootTypes)) {
+    rules.push("CI Workflows");
+  }
+  if (hasRepoTests(rootNames, rootTypes, srcEntries, srcTypes)) {
+    rules.push("Tests");
   }
   return rules;
 }

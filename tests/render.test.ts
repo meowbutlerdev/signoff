@@ -269,6 +269,118 @@ describe("Unified Dynamic Top-4 KPI & Profile Analyzer", () => {
     expect(profile.auditLogs[1].badge).toBe("RELEASE");
     expect(profile.auditLogs[2].badge).toBe("REVIEW");
   });
+
+  it("balances audit_log across sources and repos when audit_log_strategy is 'balanced'", () => {
+    const noisyRaw: RawGitHubData = {
+      ...hybridRaw,
+      collaboratorLogs: [
+        {
+          hash: "rev0001",
+          badge: "REVIEW",
+          title: "Review core auth middleware",
+          date: "2026-12",
+          repo: "auth-service",
+          branchIndex: 0,
+          verificationTag: "APPROVED",
+          sortKey: "2026-12-10T10:00:00Z",
+        },
+        {
+          hash: "pr00001",
+          badge: "FIX",
+          title: "Merge retry jitter fix",
+          date: "2026-12",
+          repo: "queue-worker",
+          branchIndex: 1,
+          verificationTag: "MERGED",
+          sortKey: "2026-12-09T10:00:00Z",
+        },
+      ],
+      soloLogs: [
+        {
+          hash: "rel0001",
+          badge: "RELEASE",
+          title: "v2.0.0 — Stable Engine",
+          date: "2026-12",
+          repo: "signoff",
+          branchIndex: 0,
+          sortKey: "2026-12-11T08:00:00Z",
+        },
+        // 5 very recent fix commits in the same repo that would crowd out everything in chronological mode
+        ...Array.from({ length: 5 }, (_, i) => ({
+          hash: `cm0000${i + 1}`,
+          badge: "FIX" as const,
+          title: `fix(ui): minor tweak #${i + 1}`,
+          date: "2026-12",
+          repo: "noisy-repo",
+          branchIndex: 2,
+          verificationTag: "CI PASSED",
+          sortKey: `2026-12-16T1${5 - i}:00:00Z`,
+        })),
+      ],
+    };
+
+    const chrono = analyzeProfile(noisyRaw, {
+      ...baseConfig,
+      auditLogLimit: 5,
+      auditLogStrategy: "chronological",
+    });
+    expect(chrono.auditLogs.every((l) => l.repo === "noisy-repo")).toBe(true);
+
+    const balanced = analyzeProfile(noisyRaw, {
+      ...baseConfig,
+      auditLogLimit: 5,
+      auditLogStrategy: "balanced",
+      adrLogs: [
+        {
+          hash: "adr0001",
+          badge: "ADR",
+          title: "ADR-001: Keep manual decisions pinned",
+          date: "2026-11",
+        },
+      ],
+    });
+    expect(balanced.auditLogs).toHaveLength(5);
+    expect(balanced.auditLogs[0].badge).toBe("ADR");
+    const autoItems = balanced.auditLogs.slice(1);
+    expect(autoItems.some((l) => l.badge === "RELEASE")).toBe(true);
+    expect(autoItems.some((l) => l.badge === "REVIEW")).toBe(true);
+    expect(autoItems.some((l) => l.repo === "queue-worker")).toBe(true);
+    expect(autoItems.some((l) => l.repo === "noisy-repo")).toBe(true);
+    // Auto items remain sorted newest-first
+    expect(autoItems[0].repo).toBe("noisy-repo");
+    expect(autoItems[1].badge).toBe("RELEASE");
+  });
+
+  it("pins requested KPIs first in ledger, telemetry, and bento without changing defaults", () => {
+    const pinnedProfile = analyzeProfile(hybridRaw, {
+      ...baseConfig,
+      pinKpis: ["hardening_ratio", "signed_commits"],
+    });
+    expect(pinnedProfile.kpis.slice(0, 2).map((k) => k.label)).toEqual([
+      "HARDENING RATIO",
+      "SIGNED COMMITS",
+    ]);
+
+    const telemetryPinned = renderAllSvgs(
+      analyzeProfile(hybridRaw, {
+        ...baseConfig,
+        layout: "telemetry",
+        pinKpis: ["signed_commits", "hardening_ratio"],
+      })
+    )["telemetry-dark.svg"];
+    expect(telemetryPinned).toContain("Signed Commits");
+    expect(telemetryPinned).toContain("Hardening Ratio");
+
+    const bentoPinned = renderAllSvgs(
+      analyzeProfile(hybridRaw, {
+        ...baseConfig,
+        layout: "bento",
+        pinKpis: ["signed_commits", "hardening_ratio"],
+      })
+    )["bento-dark.svg"];
+    expect(bentoPinned).toContain("SIGNED COMMITS");
+    expect(bentoPinned).toContain("HARDENING RATIO");
+  });
 });
 
 describe("SVG Rendering & Accessibility Compliance", () => {
@@ -431,8 +543,11 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
         "AGENTS.md",
         "GEMINI.md",
         ".cursorrules",
+        ".windsurfrules",
+        "copilot-instructions.md",
       ],
       latestPublicReleaseTag: "v1.2.0",
+      latestPublicReleaseRepo: "signoff",
     },
   };
 
@@ -476,7 +591,9 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
     expect(dark).toContain("GUARDRAIL COVERAGE");
     expect(dark).toContain("VERIFICATION &amp; SHIPPING");
     expect(dark).toContain("CODE HYGIENE");
-    expect(dark).toContain("+2");
+    expect(dark).toContain("CLAUDE.md");
+    expect(dark).not.toContain("CI Workflows");
+    expect(dark).toContain("+3");
     expect(dark).toContain("#10B981");
     expect(dark).toContain("✓ GPG/SSH");
     expect(dark).toMatchSnapshot("hybrid-telemetry-dark");
@@ -516,12 +633,84 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
     const dark = svgs["bento-dark.svg"];
 
     expect(dark).toContain("GUARDRAILS");
-    expect(dark).toContain("RELEASES SHIPPED");
+    expect(dark).toContain("SHIPPED RELEASES");
     expect(dark).toContain("CI CHECKS PASSED");
     expect(dark).not.toContain("PR REVIEWS");
     expect(dark).toContain("across 2 repos");
     expect(dark).not.toContain("latest ");
     expect(dark).toMatchSnapshot("solo-bento-dark");
+  });
+
+  it("formats release repo + version conditionally across compact and full layouts", () => {
+    const singleRepoRaw: RawGitHubData = {
+      ...soloOnlyRaw,
+      solo: {
+        ...soloOnlyRaw.solo,
+        shippedReleases: 4,
+        releaseReposCount: 1,
+        latestPublicReleaseTag: "v1.2.0",
+        latestPublicReleaseRepo: "signoff",
+      },
+    };
+
+    const telemetrySingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "telemetry" })
+    )["telemetry-dark.svg"];
+    expect(telemetrySingle).toContain("Shipped Releases");
+    expect(telemetrySingle).toContain("signoff v1.2.0");
+
+    const bentoSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "bento" })
+    )["bento-dark.svg"];
+    expect(bentoSingle).toContain("SHIPPED RELEASES");
+    expect(bentoSingle).toContain("signoff v1.2.0");
+
+    const ledgerSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "full" }),
+      ["ledger"]
+    )["ledger-dark.svg"];
+    expect(ledgerSingle).toContain("signoff v1.2.0");
+
+    const passportSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "passport" })
+    )["passport-dark.svg"];
+    expect(passportSingle).toContain("4 releases · signoff v1.2.0");
+
+    const terminalSingle = renderAllSvgs(
+      analyzeProfile(singleRepoRaw, { ...baseConfig, layout: "terminal" })
+    )["terminal-dark.svg"];
+    expect(terminalSingle).toContain("4 shipped · signoff@v1.2.0");
+
+    // Multi-repo: tight cards show repo count only; passport/terminal include latest repo+tag
+    const multiRepoTelemetry = renderAllSvgs(
+      analyzeProfile(richHybridRaw, { ...baseConfig, layout: "telemetry" })
+    )["telemetry-dark.svg"];
+    expect(multiRepoTelemetry).toContain("across 2 repos");
+    expect(multiRepoTelemetry).not.toContain("v1.2.0");
+
+    const multiRepoPassport = renderAllSvgs(
+      analyzeProfile(richHybridRaw, { ...baseConfig, layout: "passport" })
+    )["passport-dark.svg"];
+    expect(multiRepoPassport).toContain("4 releases · 2 repos · signoff v1.2.0");
+
+    const multiRepoTerminal = renderAllSvgs(
+      analyzeProfile(richHybridRaw, { ...baseConfig, layout: "terminal" })
+    )["terminal-dark.svg"];
+    expect(multiRepoTerminal).toContain("4 shipped across 2 repos · latest signoff@v1.2.0");
+
+    // Long repo name preserves the version tag when truncated
+    const longRepoRaw: RawGitHubData = {
+      ...singleRepoRaw,
+      solo: {
+        ...singleRepoRaw.solo,
+        latestPublicReleaseRepo: "very-long-organization-service-name",
+        latestPublicReleaseTag: "v2.14.0",
+      },
+    };
+    const telemetryLong = renderAllSvgs(
+      analyzeProfile(longRepoRaw, { ...baseConfig, layout: "telemetry" })
+    )["telemetry-dark.svg"];
+    expect(telemetryLong).toContain("… v2.14.0");
   });
 
   it("renders passport with factual VERIFIED · 12M seal and never arbitrary TIER A+ grades", () => {

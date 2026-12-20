@@ -46,8 +46,16 @@ inputs:
     description: "Comma-separated list of modules to render when layout is 'full' (default: hero,ledger,audit-log,signoff)."
     required: false
     default: ""
+  pin_kpis:
+    description: "Optional comma-separated list of up to 4 KPI keys to pin first (pr_reviews,merged_prs,guardrailed_repos,shipped_releases,ci_checks,hardening_ratio,signed_commits)."
+    required: false
+    default: ""
   audit_log_limit:
     description: "Number of audit log entries to render (1-10, default: 5)."
+    required: false
+    default: ""
+  audit_log_strategy:
+    description: "Audit log ordering strategy: 'chronological' (default) or 'balanced' (ensures source/repo diversity before chronological fill)."
     required: false
     default: ""
   has_pat:
@@ -87,7 +95,7 @@ inputs:
     required: false
     default: ""
   ai_model:
-    description: "Model ID for the configured OpenAI-compatible provider when ai_classifier is true (e.g. gemini-3.5-flash-lite, openai/gpt-oss-20b, openrouter/free, gpt-4o-mini)."
+    description: "Model ID for the configured OpenAI-compatible provider when ai_classifier is true (e.g. gemini-2.5-flash, openai/gpt-oss-20b, openrouter/free, gpt-4o-mini)."
     required: false
     default: ""
   dry_run:

@@ -31,15 +31,15 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 
 | Layout | Size | Output Files | Best For |
 | --- | --- | --- | --- |
-| **`telemetry`** *(default)* | `800×220` | `telemetry-{dark,light}.svg` | Compact all-in-one dashboard with guardrail bar, top-4 metrics, and code hygiene bar |
-| **`bento`** | `840×260` | `bento-{dark,light}.svg` | Modular bento grid with guardrail donut chart and verified signal tiles |
-| **`passport`** | `760×240` | `passport-{dark,light}.svg` | Structured audit rows (`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`) + circular seal |
+| **`telemetry`** *(default)* | `800×246` | `telemetry-{dark,light}.svg` | Compact all-in-one dashboard with guardrail bar, top-4 metrics, and code hygiene bar |
+| **`bento`** | `840×290` | `bento-{dark,light}.svg` | Modular bento grid with guardrail donut chart and verified signal tiles |
+| **`passport`** | `760×264` | `passport-{dark,light}.svg` | Structured audit rows (`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`) + circular seal |
 | **`terminal`** | `720×dynamic` | `terminal-{dark,light}.svg` | Minimal CLI output style; automatically hides zero-count rows and adjusts height |
 | **`full`** | `880px` × 4 | `{hero,ledger,audit-log,signoff}-{dark,light}.svg` | Full 4-card dashboard with selectable `modules` |
 
 > **Preview note:** Each compact layout below shows both a **Hybrid** profile (signed commits present → `[✓ GPG/SSH]` badge shown) and a **Solo** profile (no signed commits → `[✓ GPG/SSH]` badge omitted automatically).
 
-### 1. `telemetry` (Default · 800×220)
+### 1. `telemetry` (Default · 800×246)
 
 <div align="center">
 
@@ -73,7 +73,7 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 
 </details>
 
-### 2. `bento` (Modular Grid · 840×260)
+### 2. `bento` (Modular Grid · 840×290)
 
 <div align="center">
 
@@ -107,7 +107,7 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 
 </details>
 
-### 3. `passport` (Audit Passport · 760×240)
+### 3. `passport` (Audit Passport · 760×264)
 
 <div align="center">
 
@@ -325,9 +325,17 @@ colors:
   crimson: "#F85149" # FIX, SECURITY
 ```
 
-### Filter audit log sources & rename status tags (`audit_log_sources`, `status_labels`)
+### Pin specific KPIs (`pin_kpis`)
+Pin up to 4 KPIs in exact priority order across `telemetry`, `bento`, and `full` (`ledger`) layouts:
+```yaml
+# Available keys: pr_reviews, merged_prs, guardrailed_repos, shipped_releases, ci_checks, hardening_ratio, signed_commits
+pin_kpis: [hardening_ratio, signed_commits]
+```
+
+### Filter & balance audit log sources (`audit_log_strategy`, `audit_log_sources`, `status_labels`)
 ```yaml
 audit_log_limit: 5 # 1–10
+audit_log_strategy: "balanced" # chronological (default) | balanced (prevents 1 repo/source from crowding out releases & reviews)
 audit_log_sources: [adr, review, pr, release, commit]
 show_verification_statuses: [APPROVED, MERGED, CI PASSED, SIGNED] # also supports RELEASED
 status_labels:
@@ -380,7 +388,9 @@ adr_logs:
 | `clickable_audit_log` | `"true"` | Split `audit-log` into clickable per-row links (`"false"` renders a single static SVG) |
 | `period_display` | *(layout default)* | Comma-separated targets (`card,hero,ledger,signoff,readme`) or `none` |
 | `modules` | `hero,ledger,audit-log,signoff` | Comma-separated modules to render (`full` layout only) |
+| `pin_kpis` | *(none)* | Comma-separated list of up to 4 KPI keys to pin first (`pr_reviews,merged_prs,guardrailed_repos,shipped_releases,ci_checks,hardening_ratio,signed_commits`) |
 | `audit_log_limit` | `5` | Number of rows shown in `audit-log` (`1–10`) |
+| `audit_log_strategy` | `chronological` | Audit log selection strategy: `chronological` (newest first) or `balanced` (source & repo diversity before chronological fill) |
 | `lookback_months` | `12` | Aggregation window in months (`1+`) or `"all"` for full account history |
 | `has_pat` | `"false"` | Set `"true"` when passing a PAT (`ghp_`, `github_pat_`, `gho_` auto-detected) |
 | `include_private_stats` | `"false"` | Include private repos in numeric stats (private titles/tags are NEVER exposed) |

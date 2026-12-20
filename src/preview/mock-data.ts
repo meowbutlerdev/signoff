@@ -45,6 +45,7 @@ export function getPreviewRawData(
           "copilot-instructions.md",
         ],
         latestPublicReleaseTag: "v1.4.0",
+        latestPublicReleaseRepo: "signoff-engine",
       },
       workBreakdown: {
         fixAndSecurity: 48,
@@ -194,6 +195,7 @@ export function getPreviewRawData(
         "GEMINI.md",
       ],
       latestPublicReleaseTag: "v2.1.0",
+      latestPublicReleaseRepo: "ledger-db",
     },
     workBreakdown: {
       fixAndSecurity: 24,

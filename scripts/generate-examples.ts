@@ -182,9 +182,16 @@ for (const scenario of scenarios) {
         layout !== "full" && filename.startsWith("audit-log-")
           ? `${layout}-${filename}`
           : filename;
+      const outPath = path.join(outDir, outFilename);
       validateSvgOutput(`${scenario}/${outFilename}`, content, expectedWidth);
-      if (!verifyOnly) {
-        fs.writeFileSync(path.join(outDir, outFilename), content, "utf8");
+      if (verifyOnly) {
+        if (!fs.existsSync(outPath) || fs.readFileSync(outPath, "utf8") !== content) {
+          throw new Error(
+            `[verify] ${scenario}/${outFilename} is out of sync with current renderer — run "npm run examples"`
+          );
+        }
+      } else {
+        fs.writeFileSync(outPath, content, "utf8");
       }
       totalCount += 1;
     }
@@ -195,10 +202,17 @@ for (const scenario of scenarios) {
 const examplesRoot = path.resolve(process.cwd(), "docs/examples");
 for (const mode of ["dark", "light"] as const) {
   const filename = `stamps-${mode}.svg`;
+  const outPath = path.join(examplesRoot, filename);
   const svg = renderStampStatesShowcase(mode);
   validateSvgOutput(filename, svg, 760);
-  if (!verifyOnly) {
-    fs.writeFileSync(path.join(examplesRoot, filename), svg, "utf8");
+  if (verifyOnly) {
+    if (!fs.existsSync(outPath) || fs.readFileSync(outPath, "utf8") !== svg) {
+      throw new Error(
+        `[verify] ${filename} is out of sync with current renderer — run "npm run examples"`
+      );
+    }
+  } else {
+    fs.writeFileSync(outPath, svg, "utf8");
   }
   totalCount += 1;
 }

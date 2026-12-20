@@ -31,7 +31,7 @@
       "type": "string",
       "enum": ["telemetry", "bento", "passport", "terminal", "full"],
       "default": "telemetry",
-      "description": "Layout preset to render: telemetry (default, compact ~800x220), bento (~840x260), passport (~760x240), terminal (~720x230 dynamic), or full (4-card dashboard)."
+      "description": "Layout preset to render: telemetry (default, compact 800x246), bento (840x290), passport (760x264), terminal (720x dynamic), or full (4-card dashboard)."
     },
     "include_audit_log": {
       "type": "boolean",
@@ -63,6 +63,25 @@
       "items": {
         "type": "string",
         "enum": ["hero", "ledger", "audit-log", "signoff"]
+      }
+    },
+    "pin_kpis": {
+      "type": "array",
+      "description": "Optional list of up to 4 KPI keys to pin first across telemetry, bento, and full ledger layouts.",
+      "default": [],
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "pr_reviews",
+          "merged_prs",
+          "guardrailed_repos",
+          "shipped_releases",
+          "ci_checks",
+          "hardening_ratio",
+          "signed_commits"
+        ]
       }
     },
     "output_dir": {
@@ -108,6 +127,12 @@
         "type": "string",
         "enum": ["adr", "review", "pr", "release", "commit"]
       }
+    },
+    "audit_log_strategy": {
+      "type": "string",
+      "enum": ["chronological", "balanced"],
+      "default": "chronological",
+      "description": "Selection strategy for automated audit-log rows: 'chronological' (newest first) or 'balanced' (ensures high-signal source and repo diversity before chronological fill)."
     },
     "show_verification_statuses": {
       "type": "array",

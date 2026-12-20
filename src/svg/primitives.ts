@@ -54,6 +54,34 @@ export function truncateMono(text: string, maxUnits: number): string {
   return `${result.trimEnd()}…`;
 }
 
+/**
+ * Formats a public release label as `repo tag` or `repo@tag` within maxUnits,
+ * preserving the version tag and truncating the repository name first when tight.
+ */
+export function formatReleaseRepoTag(
+  repo: string | undefined,
+  tag: string,
+  maxUnits: number,
+  separator: " " | "@" = " "
+): string {
+  const cleanTag = tag.trim();
+  const cleanRepo = repo?.trim();
+  if (!cleanRepo) return truncateMono(cleanTag, maxUnits);
+
+  const combined = `${cleanRepo}${separator}${cleanTag}`;
+  if (measureMonoUnits(combined) <= maxUnits) return combined;
+
+  const maxTagUnits = Math.min(14, Math.max(6, Math.floor(maxUnits * 0.55)));
+  const safeTag = truncateMono(cleanTag, maxTagUnits);
+  const repoBudget = Math.floor(
+    maxUnits - measureMonoUnits(safeTag) - separator.length
+  );
+  if (repoBudget < 4) {
+    return truncateMono(cleanTag, maxUnits);
+  }
+  return `${truncateMono(cleanRepo, repoBudget)}${separator}${safeTag}`;
+}
+
 export function wrapText(
   text: string,
   maxUnitsPerLine: number,

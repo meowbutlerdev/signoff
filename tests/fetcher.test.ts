@@ -200,12 +200,14 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
     expect(data.solo.ciChecksPassed).toBe(2);
     expect(data.solo.hardeningCommits).toBe(2);
 
-    // Private titles, repo names, and release tags MUST NEVER appear in logs or latestPublicReleaseTag
+    // Private titles, repo names, and release tags MUST NEVER appear in logs or latestPublicReleaseTag/Repo
     expect(data.solo.latestPublicReleaseTag).toBe("v1.0.0");
+    expect(data.solo.latestPublicReleaseRepo).toBe("public-cli");
     const serialized = JSON.stringify({
       collab: data.collaboratorLogs,
       solo: data.soloLogs,
       tag: data.solo.latestPublicReleaseTag,
+      repo: data.solo.latestPublicReleaseRepo,
     });
     expect(serialized).not.toContain("SECRET_PRIVATE_REVIEW_TITLE");
     expect(serialized).not.toContain("SECRET_PRIVATE_PR_TITLE");

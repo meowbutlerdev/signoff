@@ -91,6 +91,32 @@ export const ALL_AUDIT_SOURCES: readonly AuditSourceType[] = [
   "commit",
 ] as const;
 
+export type AuditLogStrategy = "chronological" | "balanced";
+
+export const ALL_AUDIT_LOG_STRATEGIES: readonly AuditLogStrategy[] = [
+  "chronological",
+  "balanced",
+] as const;
+
+export type KpiKey =
+  | "pr_reviews"
+  | "merged_prs"
+  | "guardrailed_repos"
+  | "shipped_releases"
+  | "ci_checks"
+  | "hardening_ratio"
+  | "signed_commits";
+
+export const ALL_KPI_KEYS: readonly KpiKey[] = [
+  "pr_reviews",
+  "merged_prs",
+  "guardrailed_repos",
+  "shipped_releases",
+  "ci_checks",
+  "hardening_ratio",
+  "signed_commits",
+] as const;
+
 export type VerificationStatusKey =
   | "APPROVED"
   | "MERGED"
@@ -166,8 +192,10 @@ export interface ProfileConfig {
   aiBaseUrl: string;
   aiModel: string;
   modules: ModuleKey[];
+  pinKpis?: KpiKey[];
   auditLogLimit: number;
   auditLogSources: AuditSourceType[];
+  auditLogStrategy?: AuditLogStrategy;
   showVerificationStatuses: VerificationStatusKey[];
   statusLabels: StatusLabelsConfig;
   customBadges: CustomBadgeRule[];
@@ -229,6 +257,8 @@ export interface SoloBuilderMetrics {
   detectedGuardrailRules?: string[];
   /** Most recent PUBLIC release tag only (never populated from private repositories) */
   latestPublicReleaseTag?: string;
+  /** Repository label for latestPublicReleaseTag (strictly public; never populated from private repos) */
+  latestPublicReleaseRepo?: string;
 }
 
 export interface FetchDiagnostics {
@@ -281,7 +311,7 @@ export interface WorkMixSegment {
   label: string;
   count: number;
   percent: number;
-  accent: AccentColorKey;
+  accent: KpiAccentKey;
 }
 
 export interface GuardrailSummary {
@@ -303,6 +333,8 @@ export interface VerificationSummary {
   releaseReposCount: number;
   /** Strictly public release tag; undefined when releases are private-only or none */
   latestPublicReleaseTag?: string;
+  /** Strictly public repository label for latestPublicReleaseTag */
+  latestPublicReleaseRepo?: string;
   ciChecksPassed: number;
   ciChecksTotal: number;
   ciPassRate: number | null;
@@ -311,6 +343,8 @@ export interface VerificationSummary {
   inspectedCommits: number;
   fixAndSecurityCommits: number;
   refactorAndHardenCommits: number;
+  signedCommits: number;
+  signedCommitsRatio: number;
   /** True iff at least one local GPG/SSH verified commit exists (excludes GitHub Web UI auto-signing) */
   hasLocalVerifiedSignature: boolean;
 }
@@ -335,6 +369,7 @@ export interface AnalyzedProfile {
   includePrivateStats: boolean;
   guardrails: GuardrailSummary;
   verification: VerificationSummary;
+  pinKpis: KpiKey[];
   kpis: [KpiCardData, KpiCardData, KpiCardData, KpiCardData];
   checklistTitle: string;
   checklistItems: HeroChecklistItem[];
