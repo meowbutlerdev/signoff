@@ -8,6 +8,7 @@ import {
   parseLayout,
   parseLookbackMonths,
   parsePeriodDisplayInput,
+  resolveAiApiKey,
   resolveGitHubToken,
 } from "../src/config/loader.js";
 import { analyzeProfile } from "../src/github/analyzer.js";
@@ -44,7 +45,8 @@ function makeBaseConfig(overrides: Partial<ProfileConfig> = {}): ProfileConfig {
     autoCommit: false,
     commitMessage: "chore(signoff): update verified engineering profile",
     aiClassifier: false,
-    aiModel: "openai/gpt-4o-mini",
+    aiBaseUrl: "",
+    aiModel: "",
     modules: [...ALL_MODULES],
     auditLogLimit: 5,
     auditLogSources: [...ALL_AUDIT_SOURCES],
@@ -425,6 +427,58 @@ describe("Config Loader & Token Resolution", () => {
       });
       expect(safe.outputDir).toBe("./assets/custom");
       expect(safe.readmePath).toBe("docs/README.md");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("loads OpenAI-compatible AI settings with empty defaults and rejects ai_api_key in YAML", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "signoff-ai-cfg-"));
+    try {
+      const defaultCfg = loadConfig({ cwd: tmpDir, env: {} });
+      expect(defaultCfg.aiClassifier).toBe(false);
+      expect(defaultCfg.aiBaseUrl).toBe("");
+      expect(defaultCfg.aiModel).toBe("");
+
+      fs.writeFileSync(
+        path.join(tmpDir, "profile.config.yml"),
+        [
+          "ai_classifier: true",
+          'ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"',
+          'ai_model: "gemini-2.5-flash"',
+        ].join("\n"),
+        "utf8"
+      );
+      const yamlCfg = loadConfig({ cwd: tmpDir, env: {} });
+      expect(yamlCfg.aiClassifier).toBe(true);
+      expect(yamlCfg.aiBaseUrl).toBe(
+        "https://generativelanguage.googleapis.com/v1beta/openai"
+      );
+      expect(yamlCfg.aiModel).toBe("gemini-2.5-flash");
+
+      expect(
+        resolveAiApiKey({
+          INPUT_AI_API_KEY: "sk-input",
+          SIGNOFF_AI_API_KEY: "sk-env",
+        })
+      ).toBe("sk-input");
+      expect(
+        resolveAiApiKey({
+          SIGNOFF_AI_API_KEY: "sk-sig",
+          AI_API_KEY: "sk-gen",
+        })
+      ).toBe("sk-sig");
+      expect(resolveAiApiKey({ AI_API_KEY: "sk-gen" })).toBe("sk-gen");
+      expect(resolveAiApiKey({})).toBe("");
+
+      fs.writeFileSync(
+        path.join(tmpDir, "profile.config.yml"),
+        'ai_api_key: "should-not-be-committed"\n',
+        "utf8"
+      );
+      expect(() => loadConfig({ cwd: tmpDir, env: {} })).toThrow(
+        /Invalid profile\.config\.yml/
+      );
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

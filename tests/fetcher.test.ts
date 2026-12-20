@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { classifyUnmatchedWithGitHubModels } from "../src/classifier/ai-models.js";
+import { classifyUnmatchedWithAi } from "../src/classifier/ai-models.js";
 import { autoCommitChanges } from "../src/git/committer.js";
 import {
   fetchGitHubAuditData,
@@ -667,7 +667,7 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
     }
   });
 
-  it("parses valid GitHub Models AI responses and falls back cleanly on network errors", async () => {
+  it("parses valid OpenAI-compatible AI responses and falls back cleanly on network errors", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -688,13 +688,14 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
       )
     );
 
-    const okRes = await classifyUnmatchedWithGitHubModels({
+    const okRes = await classifyUnmatchedWithAi({
       candidates: [
         { id: "r:1", headline: "rotate signing keys" },
         { id: "r:2", headline: "add dark theme toggle" },
       ],
-      token: "ghs_test",
-      model: "openai/gpt-4o-mini",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "sk-test",
+      model: "gpt-4o-mini",
     });
 
     expect(okRes.get("r:1")).toEqual({ isHardening: true, badge: "SECURITY" });
@@ -702,10 +703,11 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
 
     vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("ECONNRESET"));
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const errRes = await classifyUnmatchedWithGitHubModels({
+    const errRes = await classifyUnmatchedWithAi({
       candidates: [{ id: "r:3", headline: "tighten retry bounds" }],
-      token: "ghs_test",
-      model: "openai/gpt-4o-mini",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "sk-test",
+      model: "gpt-4o-mini",
     });
     expect(errRes.size).toBe(0);
     expect(warnSpy).toHaveBeenCalledWith(
@@ -715,14 +717,15 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response("Forbidden", { status: 403 })
     );
-    const forbiddenRes = await classifyUnmatchedWithGitHubModels({
+    const forbiddenRes = await classifyUnmatchedWithAi({
       candidates: [{ id: "r:4", headline: "tighten retry bounds" }],
-      token: "ghs_test",
-      model: "openai/gpt-4o-mini",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "sk-test",
+      model: "gpt-4o-mini",
     });
     expect(forbiddenRes.size).toBe(0);
     expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("permissions: models: read")
+      expect.stringContaining("Verify your ai_api_key secret")
     );
   });
 });
