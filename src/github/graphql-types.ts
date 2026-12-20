@@ -65,6 +65,9 @@ export interface GraphQLReleaseNode {
   publishedAt?: string | null;
   createdAt?: string | null;
   author?: { login?: string } | null;
+  tagCommit?: {
+    abbreviatedOid?: string | null;
+  } | null;
   tag?: {
     target?: GraphQLReleaseTagTarget | null;
   } | null;

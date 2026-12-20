@@ -6,6 +6,7 @@ import { classifyUnmatchedWithAi } from "../src/classifier/ai-models.js";
 import { autoCommitChanges } from "../src/git/committer.js";
 import {
   fetchGitHubAuditData,
+  verifyAnnotatedTagSignature,
   type GraphQLClient,
 } from "../src/github/fetcher.js";
 import { cleanupStaleAuditLogFiles } from "../src/index.js";
@@ -765,6 +766,7 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
                       createdAt: "2026-12-16T10:00:00Z",
                       isDraft: false,
                       author: { login: "eve" },
+                      tagCommit: { abbreviatedOid: "abc1234" },
                       tag: {
                         target: { __typename: "Tag", oid: "tag-signed-oid" },
                       },
@@ -839,6 +841,7 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
     const byTag = (prefix: string) =>
       data.soloLogs.find((l) => l.title.startsWith(prefix));
 
+    expect(byTag("v2.0.0")?.hash).toBe("abc1234");
     expect(byTag("v2.0.0")?.verificationStatus).toBe("SIGNED");
     expect(byTag("v2.0.0")?.verificationTag).toBe("SIGNED");
     expect(byTag("v1.9.0")?.verificationStatus).toBe("RELEASED");
@@ -854,6 +857,42 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
       "tag-signed-oid",
       "tag-unsigned-oid",
     ]);
+  });
+
+  it("retries transient REST errors in verifyAnnotatedTagSignature and reports low rate limits", async () => {
+    let lowRemaining: number | null = null;
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("Service Unavailable", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ verification: { verified: true } }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "x-ratelimit-remaining": "42",
+          },
+        })
+      );
+
+    const verified = await verifyAnnotatedTagSignature(
+      "eve",
+      "signed-cli",
+      "tag-oid-1",
+      "ghp_mock",
+      {
+        retryDelayMs: 1,
+        onRateLimitLow: (remaining) => {
+          lowRemaining = remaining;
+        },
+      }
+    );
+
+    expect(verified).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(lowRemaining).toBe(42);
+    warnSpy.mockRestore();
+    fetchSpy.mockRestore();
   });
 });
 
