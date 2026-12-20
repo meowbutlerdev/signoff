@@ -246,6 +246,8 @@ export function getPreviewRawData(
         date: "2026-11",
         repo: "ledger-db",
         branchIndex: 0,
+        verificationStatus: "SIGNED",
+        verificationTag: "SIGNED",
       },
       {
         hash: "7d2f0a1",
