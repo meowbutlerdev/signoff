@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write       # Required for auto_commit: "true"
-  # models: read        # Uncomment if enabling ai_classifier: "true"
 
 jobs:
   signoff:
@@ -50,9 +49,13 @@ jobs:
           # has_pat: "true"
           # include_private_stats: "true"
 
-          # Optional: opt-in GitHub Models AI classifier for ambiguous public commits
+          # Optional: OpenAI-compatible AI classifier for ambiguous public commits
+          # (No default provider — specify ai_base_url, ai_model, and ai_api_key together.
+          #  Examples: Gemini AI Studio, Groq, OpenRouter, OpenAI, Microsoft Foundry)
           # ai_classifier: "true"
-          # ai_model: "openai/gpt-4o-mini"
+          # ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+          # ai_model: "gemini-2.5-flash"
+          # ai_api_key: ${{ secrets.AI_API_KEY }}
 
           # Optional: keep existing SVGs if GitHub API is temporarily unavailable (default: true)
           # preserve_on_error: "true"

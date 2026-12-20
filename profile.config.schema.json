@@ -309,14 +309,19 @@
     "ai_classifier": {
       "type": "boolean",
       "default": false,
-      "description": "Opt-in GitHub Models AI fallback classifier for ambiguous public commits (uses GITHUB_TOKEN)."
+      "description": "Opt-in OpenAI-compatible AI fallback classifier for ambiguous public commits. Requires ai_base_url, ai_model, and an ai_api_key secret/env var (never store ai_api_key in profile.config.yml)."
+    },
+    "ai_base_url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "OpenAI-compatible Chat Completions API base URL used when ai_classifier is true (e.g. https://generativelanguage.googleapis.com/v1beta/openai, https://api.groq.com/openai/v1, https://openrouter.ai/api/v1, https://api.openai.com/v1)."
     },
     "ai_model": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 80,
-      "default": "openai/gpt-4o-mini",
-      "description": "GitHub Models model ID used when ai_classifier is true."
+      "maxLength": 120,
+      "description": "Model ID for the configured OpenAI-compatible provider when ai_classifier is true (e.g. gemini-2.5-flash, openai/gpt-oss-20b, openrouter/free, gpt-4o-mini)."
     },
     "mode": {
       "type": "string",

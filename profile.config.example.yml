@@ -96,8 +96,11 @@ preserve_on_error: true
 auto_commit: false
 commit_message: "chore(signoff): update verified engineering profile"
 
+# Optional: OpenAI-compatible AI fallback classifier for ambiguous public commits.
+# Requires ai_base_url, ai_model, and ai_api_key (pass ai_api_key ONLY via workflow secret / env var).
 ai_classifier: false
-ai_model: "openai/gpt-4o-mini"
+# ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+# ai_model: "gemini-2.5-flash"
 
 hardening_keywords: []
 exclude_keywords: []

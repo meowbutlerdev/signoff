@@ -623,7 +623,8 @@ function render(): void {
     autoCommit: false,
     commitMessage: "chore(signoff): update verified engineering profile",
     aiClassifier: false,
-    aiModel: "openai/gpt-4o-mini",
+    aiBaseUrl: "",
+    aiModel: "",
     modules: state.modules.length > 0 ? [...state.modules] : [...ALL_MODULES],
     auditLogLimit: state.auditLogLimit,
     auditLogSources:
