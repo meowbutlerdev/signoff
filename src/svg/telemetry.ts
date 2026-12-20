@@ -105,7 +105,7 @@ function selectVerificationRows(profile: AnalyzedProfile): TelemetryRow[] {
       accent: "crimson",
     },
     {
-      key: "guardrails",
+      key: "guardrailed_repos",
       active: g.inspectedRepos > 0 && g.guardrailedRepos > 0,
       priority: 70,
       label: "Guardrailed Repos",
@@ -113,19 +113,46 @@ function selectVerificationRows(profile: AnalyzedProfile): TelemetryRow[] {
       detail: `${fmt(g.guardrailedRepos)}/${fmt(g.inspectedRepos)} repos`,
       accent: "amber",
     },
+    {
+      key: "signed_commits",
+      active: false,
+      priority: 60,
+      label: "Signed Commits",
+      value: fmt(v.signedCommits),
+      detail: `${v.signedCommitsRatio}% GPG/SSH`,
+      accent: "violet",
+    },
   ];
 
   const active = candidates
     .filter((c) => c.active)
     .sort((a, b) => b.priority - a.priority);
 
-  const selected: TelemetryRow[] = [...active.slice(0, 4)];
-  const seen = new Set(selected.map((s) => s.key));
+  const selected: TelemetryRow[] = [];
+  const seen = new Set<string>();
+
+  for (const pinnedKey of profile.pinKpis) {
+    if (selected.length >= 4) break;
+    if (seen.has(pinnedKey)) continue;
+    const found = candidates.find((c) => c.key === pinnedKey);
+    if (found) {
+      selected.push(found);
+      seen.add(found.key);
+    }
+  }
+
+  for (const item of active) {
+    if (selected.length >= 4) break;
+    if (seen.has(item.key)) continue;
+    selected.push(item);
+    seen.add(item.key);
+  }
+
   const fallbackKeys = [
     "shipped_releases",
     "ci_checks",
     "hardening_ratio",
-    "guardrails",
+    "guardrailed_repos",
   ];
   for (const key of fallbackKeys) {
     if (selected.length >= 4) break;
