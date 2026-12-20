@@ -73,6 +73,18 @@ const COLOR_PRESETS: Record<string, ColorPalette> = {
 
 const DEFAULT_COLORS = COLOR_PRESETS.github;
 
+function pickOffPeakCron(): string {
+  const offPeakMinutes = Array.from({ length: 58 }, (_, i) => i + 1).filter(
+    (m) => m !== 30
+  );
+  const minute =
+    offPeakMinutes[Math.floor(Math.random() * offPeakMinutes.length)] ?? 17;
+  const hour = Math.floor(Math.random() * 24);
+  return `${minute} ${hour} * * *`;
+}
+
+const DEFAULT_OFFPEAK_CRON = pickOffPeakCron();
+
 interface PlaygroundState {
   scenario: "collaborator" | "solo" | "live";
   layout: LayoutKey;
@@ -407,7 +419,8 @@ function buildWorkflowYaml(): string {
     ``,
     `on:`,
     `  schedule:`,
-    `    - cron: "0 0 * * *"`,
+    `    # Off-peak UTC schedule (avoid 00:00 UTC, which GitHub Actions may delay or drop)`,
+    `    - cron: "${DEFAULT_OFFPEAK_CRON}"`,
     `  workflow_dispatch:`,
     ``,
     `permissions:`,
