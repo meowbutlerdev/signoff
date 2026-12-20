@@ -472,7 +472,7 @@ adr_logs:
 - **`APPROVED`** — 본인이 `APPROVED` 리뷰를 남긴 공개 PR
 - **`MERGED`** — 본인이 작성해 머지된 공개 PR
 - **`CI PASSED`** — `statusCheckRollup`이 `SUCCESS`인 커밋
-- **`SIGNED`** — 유효한 로컬 GPG/SSH 서명이 포함된 커밋 (`CI PASSED`가 없을 때 표시)
+- **`SIGNED`** — 유효한 로컬 GPG/SSH 서명이 포함된 커밋(`CI PASSED`가 없을 때 표시) 또는 서명이 검증된 태그(annotated/lightweight)가 달린 릴리즈
 - **`RELEASED`** *(선택 옵션 · 기본 비표시)* — 게시된 릴리즈(좌측 `RELEASE` 배지와의 중복을 피하기 위해 기본 숨김이며, `show_verification_statuses`에 추가해 켤 수 있음)
 
 ---

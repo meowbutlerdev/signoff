@@ -6,6 +6,7 @@ import { classifyUnmatchedWithAi } from "../src/classifier/ai-models.js";
 import { autoCommitChanges } from "../src/git/committer.js";
 import {
   fetchGitHubAuditData,
+  verifyAnnotatedTagSignature,
   type GraphQLClient,
 } from "../src/github/fetcher.js";
 import { cleanupStaleAuditLogFiles } from "../src/index.js";
@@ -635,6 +636,263 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
         w.includes("rate limit nearly reached")
       )
     ).toBe(true);
+  });
+
+  it("marks releases with signed annotated or lightweight tags as SIGNED and keeps unsigned releases as RELEASED", async () => {
+    const now = new Date("2026-12-18T00:00:00.000Z");
+    const verifiedCalls: Array<{ owner: string; repo: string; tagOid: string }> =
+      [];
+
+    const mockClient: GraphQLClient = async (query, variables) => {
+      if (query.includes("UserIdentity")) {
+        return {
+          rateLimit: { remaining: 4800, resetAt: "2026-12-18T01:00:00Z" },
+          viewer: { login: "eve" },
+          user: {
+            id: "U_eve",
+            login: "eve",
+            name: "Eve",
+            bio: "Release engineer",
+            createdAt: "2023-01-01T00:00:00Z",
+          },
+        } as never;
+      }
+      if (query.includes("ContributionsChunk")) {
+        return {
+          rateLimit: { remaining: 4799, resetAt: "2026-12-18T01:00:00Z" },
+          user: {
+            contributionsCollection: {
+              totalCommitContributions: 4,
+              totalPullRequestReviewContributions: 0,
+              pullRequestReviewContributions: { nodes: [] },
+              commitContributionsByRepository: [
+                {
+                  repository: {
+                    name: "signed-cli",
+                    nameWithOwner: "eve/signed-cli",
+                    isPrivate: false,
+                    isFork: false,
+                    owner: { login: "eve" },
+                  },
+                  contributions: { totalCount: 2 },
+                },
+                {
+                  repository: {
+                    name: "private-cli",
+                    nameWithOwner: "eve/private-cli",
+                    isPrivate: true,
+                    isFork: false,
+                    owner: { login: "eve" },
+                  },
+                  contributions: { totalCount: 2 },
+                },
+              ],
+            },
+          },
+        } as never;
+      }
+      if (query.includes("MergedPrsPage")) {
+        return {
+          rateLimit: { remaining: 4798, resetAt: "2026-12-18T01:00:00Z" },
+          user: {
+            pullRequests: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
+          },
+        } as never;
+      }
+      if (query.includes("ActiveReposPage") || query.includes("ViewerOrgRepos")) {
+        return {
+          rateLimit: { remaining: 4797, resetAt: "2026-12-18T01:00:00Z" },
+          viewer: {
+            repositories: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
+            organizations: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
+          },
+        } as never;
+      }
+      if (query.includes("RepoEnrichment")) {
+        const repoName = String(variables?.name ?? "");
+        const isPrivate = repoName === "private-cli";
+        return {
+          rateLimit: { remaining: 4795, resetAt: "2026-12-18T01:00:00Z" },
+          repository: {
+            name: repoName,
+            nameWithOwner: `eve/${repoName}`,
+            isPrivate,
+            owner: { login: "eve" },
+            rootTree: { entries: [{ name: "tests", type: "tree" }] },
+            githubDir: null,
+            defaultBranchRef: {
+              name: "main",
+              target: {
+                history: {
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                  nodes: [],
+                },
+              },
+            },
+            branches: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
+            releases: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: isPrivate
+                ? [
+                    {
+                      tagName: "v9.0.0-priv",
+                      name: "Private Release",
+                      publishedAt: "2026-12-17T10:00:00Z",
+                      createdAt: "2026-12-17T10:00:00Z",
+                      isDraft: false,
+                      author: { login: "eve" },
+                      tag: {
+                        target: { __typename: "Tag", oid: "priv-tag-oid" },
+                      },
+                    },
+                  ]
+                : [
+                    {
+                      tagName: "v2.0.0",
+                      name: "Annotated Signed Release",
+                      publishedAt: "2026-12-16T10:00:00Z",
+                      createdAt: "2026-12-16T10:00:00Z",
+                      isDraft: false,
+                      author: { login: "eve" },
+                      tagCommit: { abbreviatedOid: "abc1234" },
+                      tag: {
+                        target: { __typename: "Tag", oid: "tag-signed-oid" },
+                      },
+                    },
+                    {
+                      tagName: "v1.9.0",
+                      name: "Annotated Unsigned Release",
+                      publishedAt: "2026-12-15T10:00:00Z",
+                      createdAt: "2026-12-15T10:00:00Z",
+                      isDraft: false,
+                      author: { login: "eve" },
+                      tag: {
+                        target: { __typename: "Tag", oid: "tag-unsigned-oid" },
+                      },
+                    },
+                    {
+                      tagName: "v1.8.0",
+                      name: "Lightweight Local Signed Release",
+                      publishedAt: "2026-12-14T10:00:00Z",
+                      createdAt: "2026-12-14T10:00:00Z",
+                      isDraft: false,
+                      author: { login: "eve" },
+                      tag: {
+                        target: {
+                          __typename: "Commit",
+                          signature: {
+                            isValid: true,
+                            wasSignedByGitHub: false,
+                          },
+                        },
+                      },
+                    },
+                    {
+                      tagName: "v1.7.0",
+                      name: "Lightweight Web Signed Release",
+                      publishedAt: "2026-12-13T10:00:00Z",
+                      createdAt: "2026-12-13T10:00:00Z",
+                      isDraft: false,
+                      author: { login: "eve" },
+                      tag: {
+                        target: {
+                          __typename: "Commit",
+                          signature: {
+                            isValid: true,
+                            wasSignedByGitHub: true,
+                          },
+                        },
+                      },
+                    },
+                  ],
+            },
+          },
+        } as never;
+      }
+      throw new Error(`Unexpected GraphQL query: ${query.slice(0, 60)}`);
+    };
+
+    const data = await fetchGitHubAuditData({
+      username: "eve",
+      token: "ghp_mock",
+      hasPat: true,
+      includePrivateStats: true,
+      lookbackMonths: 12,
+      now,
+      graphqlClient: mockClient,
+      verifyTagSignature: async (owner, repo, tagOid) => {
+        verifiedCalls.push({ owner, repo, tagOid });
+        return tagOid === "tag-signed-oid";
+      },
+    });
+
+    const byTag = (prefix: string) =>
+      data.soloLogs.find((l) => l.title.startsWith(prefix));
+
+    expect(byTag("v2.0.0")?.hash).toBe("abc1234");
+    expect(byTag("v2.0.0")?.verificationStatus).toBe("SIGNED");
+    expect(byTag("v2.0.0")?.verificationTag).toBe("SIGNED");
+    expect(byTag("v1.9.0")?.verificationStatus).toBe("RELEASED");
+    expect(byTag("v1.9.0")?.verificationTag).toBe("RELEASED");
+    expect(byTag("v1.8.0")?.verificationStatus).toBe("SIGNED");
+    expect(byTag("v1.8.0")?.verificationTag).toBe("SIGNED");
+    expect(byTag("v1.7.0")?.verificationStatus).toBe("RELEASED");
+    expect(byTag("v1.7.0")?.verificationTag).toBe("RELEASED");
+
+    // Private repo annotated tag must never be verified via REST
+    expect(verifiedCalls.some((c) => c.repo === "private-cli")).toBe(false);
+    expect(verifiedCalls.map((c) => c.tagOid).sort()).toEqual([
+      "tag-signed-oid",
+      "tag-unsigned-oid",
+    ]);
+  });
+
+  it("retries transient REST errors in verifyAnnotatedTagSignature and reports low rate limits", async () => {
+    let lowRemaining: number | null = null;
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("Service Unavailable", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ verification: { verified: true } }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "x-ratelimit-remaining": "42",
+          },
+        })
+      );
+
+    const verified = await verifyAnnotatedTagSignature(
+      "eve",
+      "signed-cli",
+      "tag-oid-1",
+      "ghp_mock",
+      {
+        retryDelayMs: 1,
+        onRateLimitLow: (remaining) => {
+          lowRemaining = remaining;
+        },
+      }
+    );
+
+    expect(verified).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(lowRemaining).toBe(42);
+    warnSpy.mockRestore();
+    fetchSpy.mockRestore();
   });
 });
 

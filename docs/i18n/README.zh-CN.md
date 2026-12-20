@@ -462,7 +462,7 @@ Signoff 不预设默认服务商。请将服务商 API 密钥保存为仓库 Sec
 - **`APPROVED`** — 你提交了 `APPROVED` 评审意见的公开 PR
 - **`MERGED`** — 由你发起并已合并的公开 PR
 - **`CI PASSED`** — `statusCheckRollup` 状态为 `SUCCESS` 的提交
-- **`SIGNED`** — 带有有效本地 GPG/SSH 签名的提交（在未显示 `CI PASSED` 时展示）
+- **`SIGNED`** — 带有有效本地 GPG/SSH 签名的提交（在未显示 `CI PASSED` 时展示），或带有已验证签名标签（annotated / lightweight）的发布版本
 - **`RELEASED`** *(可选 · 默认隐藏)* — 已发布的版本（为避免与左侧 `RELEASE` 徽章重复，默认不显示；可在 `show_verification_statuses` 中手动开启）
 
 ---

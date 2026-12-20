@@ -472,7 +472,7 @@ Right-side status tags appear only when backed by a verified GitHub signal (cust
 - **`APPROVED`** — Public PR where you submitted an `APPROVED` review
 - **`MERGED`** — Public PR you authored that was merged
 - **`CI PASSED`** — Commit whose `statusCheckRollup` succeeded (`SUCCESS`)
-- **`SIGNED`** — Commit with a valid local GPG/SSH signature (shown when `CI PASSED` is not already present)
+- **`SIGNED`** — Commit with a valid local GPG/SSH signature (shown when `CI PASSED` is not already present), or a release backed by a verified signed tag (annotated or lightweight)
 - **`RELEASED`** *(opt-in, hidden by default)* — Published release (omitted by default to avoid duplicating the left `RELEASE` badge; can be enabled in `show_verification_statuses`)
 
 ---

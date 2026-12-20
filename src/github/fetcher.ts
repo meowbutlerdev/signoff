@@ -67,6 +67,67 @@ export async function resolveViewerLogin(token: string): Promise<string | null> 
   }
 }
 
+export type TagSignatureVerifier = (
+  owner: string,
+  repo: string,
+  tagOid: string
+) => Promise<boolean>;
+
+export async function verifyAnnotatedTagSignature(
+  owner: string,
+  repo: string,
+  tagOid: string,
+  token: string,
+  options?: {
+    onRateLimitLow?: (remaining: number) => void;
+    retryDelayMs?: number;
+  }
+): Promise<boolean> {
+  if (!token || !owner || !repo || !tagOid) return false;
+  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/tags/${encodeURIComponent(tagOid)}`;
+  try {
+    return await withRetry(
+      async () => {
+        const response = await fetch(url, {
+          headers: {
+            authorization: `token ${token}`,
+            accept: "application/vnd.github+json",
+            "user-agent": GITHUB_USER_AGENT,
+            "X-GitHub-Api-Version": "2022-11-28",
+          },
+          signal: AbortSignal.timeout(8000),
+        });
+        const remainingRaw = response.headers.get("x-ratelimit-remaining");
+        if (remainingRaw !== null) {
+          const remaining = Number.parseInt(remainingRaw, 10);
+          if (!Number.isNaN(remaining) && remaining < RATE_LIMIT_FLOOR) {
+            options?.onRateLimitLow?.(remaining);
+          }
+        }
+        if (
+          response.status === 429 ||
+          response.status === 502 ||
+          response.status === 503 ||
+          response.status === 504
+        ) {
+          throw new Error(
+            `GitHub REST tag verification returned HTTP ${response.status}`
+          );
+        }
+        if (!response.ok) return false;
+        const data = (await response.json()) as {
+          verification?: { verified?: boolean } | null;
+        };
+        return Boolean(data?.verification?.verified);
+      },
+      2,
+      options?.retryDelayMs ?? 800
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface FetchGitHubOptions {
   username: string;
   token: string;
@@ -82,6 +143,7 @@ export interface FetchGitHubOptions {
   aiModel?: string;
   now?: Date;
   graphqlClient?: GraphQLClient;
+  verifyTagSignature?: TagSignatureVerifier;
 }
 
 export async function fetchGitHubAuditData(
@@ -293,7 +355,11 @@ export async function fetchGitHubAuditData(
   let aiClassifiedCount = 0;
 
   const inspectedRepoNames = new Set<string>();
-  const soloLogCandidates: Array<AuditLogItem & { sortKey: string }> = [];
+  type SoloLogCandidate = AuditLogItem & {
+    sortKey: string;
+    pendingAnnotatedTag?: { owner: string; repoName: string; tagOid: string };
+  };
+  const soloLogCandidates: SoloLogCandidate[] = [];
   const unmatchedCommits: Array<{
     id: string;
     repoLabel: string;
@@ -415,8 +481,29 @@ export async function fetchGitHubAuditData(
             ? `${rel.tagName} — ${rel.name}`
             : rel.tagName;
 
+        const tagTarget = rel.tag?.target;
+        const isLightweightSignedTag =
+          tagTarget?.__typename === "Commit" &&
+          isLocalVerifiedSignature(tagTarget.signature);
+        const repoOwner =
+          repo.owner?.login || repo.nameWithOwner.split("/")[0] || "";
+        const pendingAnnotatedTag =
+          tagTarget?.__typename === "Tag" && tagTarget.oid && repoOwner
+            ? {
+                owner: repoOwner,
+                repoName: repo.name,
+                tagOid: tagTarget.oid,
+              }
+            : undefined;
+        const releaseStatus: VerificationStatusKey = isLightweightSignedTag
+          ? "SIGNED"
+          : "RELEASED";
+
         soloLogCandidates.push({
-          hash: shortHash(undefined, `${repo.name}-${rel.tagName}`),
+          hash: shortHash(
+            rel.tagCommit?.abbreviatedOid,
+            `${repo.name}-${rel.tagName}`
+          ),
           badge: "RELEASE",
           title: relTitle,
           date: toYearMonth(published),
@@ -429,9 +516,10 @@ export async function fetchGitHubAuditData(
           url: `https://github.com/${repo.nameWithOwner}/releases/tag/${encodeURIComponent(rel.tagName)}`,
           branchIndex: 0,
           source: "release",
-          verificationStatus: "RELEASED",
-          verificationTag: "RELEASED",
+          verificationStatus: releaseStatus,
+          verificationTag: releaseStatus,
           sortKey: published,
+          pendingAnnotatedTag,
         });
       }
 
@@ -623,12 +711,75 @@ export async function fetchGitHubAuditData(
       : null;
 
   soloLogCandidates.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
-  const soloLogs: AuditLogItem[] = soloLogCandidates
-    .slice(0, 20)
-    .map((item, idx) => ({
-      ...item,
-      branchIndex: idx % 4,
-    }));
+  const topSoloCandidates = soloLogCandidates.slice(0, 20);
+
+  let restRateLimitLow = false;
+  const verifyTag: TagSignatureVerifier =
+    options.verifyTagSignature ??
+    (options.graphqlClient
+      ? async () => false
+      : (owner, repoName, tagOid) =>
+          verifyAnnotatedTagSignature(owner, repoName, tagOid, token, {
+            onRateLimitLow: (remaining) => {
+              if (!restRateLimitLow) {
+                restRateLimitLow = true;
+                const msg = `GitHub REST rate limit nearly reached (${remaining} requests left). Skipping remaining release tag signature checks.`;
+                warnings.push(msg);
+                console.warn(`[signoff] ${msg}`);
+              }
+            },
+          }));
+
+  const pendingTagChecks = new Map<
+    string,
+    { owner: string; repoName: string; tagOid: string }
+  >();
+  for (const item of topSoloCandidates) {
+    if (item.pendingAnnotatedTag) {
+      const { owner, repoName, tagOid } = item.pendingAnnotatedTag;
+      pendingTagChecks.set(
+        `${owner}/${repoName}:${tagOid}`,
+        item.pendingAnnotatedTag
+      );
+    }
+  }
+  const verifiedAnnotatedTags = new Set<string>();
+  const pendingTagEntries = Array.from(pendingTagChecks.entries());
+  const TAG_VERIFY_BATCH_SIZE = 4;
+  for (let i = 0; i < pendingTagEntries.length; i += TAG_VERIFY_BATCH_SIZE) {
+    if (restRateLimitLow) break;
+    const batch = pendingTagEntries.slice(i, i + TAG_VERIFY_BATCH_SIZE);
+    await Promise.all(
+      batch.map(async ([key, info]) => {
+        const verified = await verifyTag(
+          info.owner,
+          info.repoName,
+          info.tagOid
+        );
+        if (verified) verifiedAnnotatedTags.add(key);
+      })
+    );
+  }
+
+  const soloLogs: AuditLogItem[] = topSoloCandidates.map(
+    ({ pendingAnnotatedTag, ...item }, idx) => {
+      if (pendingAnnotatedTag) {
+        const key = `${pendingAnnotatedTag.owner}/${pendingAnnotatedTag.repoName}:${pendingAnnotatedTag.tagOid}`;
+        if (verifiedAnnotatedTags.has(key)) {
+          return {
+            ...item,
+            verificationStatus: "SIGNED",
+            verificationTag: "SIGNED",
+            branchIndex: idx % 4,
+          };
+        }
+      }
+      return {
+        ...item,
+        branchIndex: idx % 4,
+      };
+    }
+  );
 
   return {
     username: user.login,

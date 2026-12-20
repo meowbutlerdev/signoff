@@ -286,6 +286,23 @@ query SignoffRepoEnrichment(
         author {
           login
         }
+        tagCommit {
+          abbreviatedOid
+        }
+        tag {
+          target {
+            __typename
+            ... on Tag {
+              oid
+            }
+            ... on Commit {
+              signature {
+                isValid
+                wasSignedByGitHub
+              }
+            }
+          }
+        }
       }
     }
     defaultBranchRef {
@@ -430,6 +447,23 @@ query SignoffRepoReleasesPage($owner: String!, $name: String!, $cursor: String!)
         createdAt
         author {
           login
+        }
+        tagCommit {
+          abbreviatedOid
+        }
+        tag {
+          target {
+            __typename
+            ... on Tag {
+              oid
+            }
+            ... on Commit {
+              signature {
+                isValid
+                wasSignedByGitHub
+              }
+            }
+          }
         }
       }
     }

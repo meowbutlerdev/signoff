@@ -462,7 +462,7 @@ adr_logs:
 - **`APPROVED`** — 自身が `APPROVED` レビューを送信した公開 PR
 - **`MERGED`** — 自身が作成しマージされた公開 PR
 - **`CI PASSED`** — `statusCheckRollup` が `SUCCESS` のコミット
-- **`SIGNED`** — 有効なローカル GPG/SSH 署名があるコミット（`CI PASSED` が付いていない場合に表示）
+- **`SIGNED`** — 有効なローカル GPG/SSH 署名があるコミット（`CI PASSED` が付いていない場合に表示）、または検証済みの署名タグ（annotated / lightweight）が付いたリリース
 - **`RELEASED`** *(任意・デフォルト非表示)* — 公開済みリリース（左側の `RELEASE` バッジとの重複を避けるため既定では非表示。`show_verification_statuses` に追加して有効化可能）
 
 ---
