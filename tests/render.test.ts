@@ -479,6 +479,47 @@ describe("SVG Rendering & Accessibility Compliance", () => {
     expect(svgs["hero-dark.svg"]).toContain("#10B981");
     expect(svgs["audit-log-dark.svg"]).toContain(">LGTM<");
   });
+
+  it("shows SIGNED on the right only for signed releases while leaving unsigned releases blank by default", () => {
+    const releaseMixRaw: RawGitHubData = {
+      ...soloOnlyRaw,
+      collaboratorLogs: [],
+      soloLogs: [
+        {
+          hash: "aa11bb2",
+          badge: "RELEASE",
+          title: "v2.0.0 — Signed Tag Release",
+          date: "2026-12",
+          repo: "signoff",
+          branchIndex: 0,
+          source: "release",
+          verificationStatus: "SIGNED",
+          verificationTag: "SIGNED",
+          sortKey: "2026-12-16T08:00:00Z",
+        },
+        {
+          hash: "cc33dd4",
+          badge: "RELEASE",
+          title: "v1.9.0 — Unsigned Tag Release",
+          date: "2026-11",
+          repo: "signoff",
+          branchIndex: 1,
+          source: "release",
+          verificationStatus: "RELEASED",
+          verificationTag: "RELEASED",
+          sortKey: "2026-11-16T08:00:00Z",
+        },
+      ],
+    };
+
+    const profile = analyzeProfile(releaseMixRaw, baseConfig);
+    expect(profile.auditLogs[0].verificationTag).toBe("SIGNED");
+    expect(profile.auditLogs[1].verificationTag).toBeUndefined();
+
+    const svgs = renderAllSvgs(profile, ["audit-log"]);
+    expect(svgs["audit-log-dark.svg"]).toContain(">SIGNED<");
+    expect(svgs["audit-log-dark.svg"]).not.toContain(">RELEASED<");
+  });
 });
 
 describe("README Marker Updater & Preserve-on-Error Guard", () => {
