@@ -386,9 +386,37 @@ adr_logs:
 | `preserve_on_error` | `"true"` | GitHub API の一時障害時に既存 SVG を上書きせず保持 |
 | `auto_commit` | `"false"` | 生成した SVG と `README.md` を自動でコミット＆プッシュ |
 | `commit_message` | `chore(signoff): update verified engineering profile` | `auto_commit` 有効時のコミットメッセージ |
-| `ai_classifier` | `"false"` | 判別しづらい公開コミットに GitHub Models 分類器を任意適用（`permissions: models: read` が必要） |
-| `ai_model` | `openai/gpt-4o-mini` | `ai_classifier` 有効時に使用する GitHub Models モデル ID |
+| `ai_classifier` | `"false"` | 判別しづらい公開コミットに OpenAI 互換 AI 分類器を任意適用（`ai_base_url`・`ai_api_key`・`ai_model` の指定が必要） |
+| `ai_base_url` | *(なし)* | `ai_classifier` 有効時に使用する OpenAI 互換 Chat Completions API のベース URL（例：Gemini AI Studio / Groq / OpenRouter / OpenAI） |
+| `ai_api_key` | *(なし)* | `ai_classifier` 有効時に使用するプロバイダー API キー（`${{ secrets.AI_API_KEY }}` で指定。`profile.config.yml` には記述不可） |
+| `ai_model` | *(なし)* | `ai_classifier` 有効時に使用するモデル ID（例：`gemini-2.5-flash`、`openai/gpt-oss-20b`、`openrouter/free`、`gpt-4o-mini`） |
 | `dry_run` | `"false"` | `README.md` の更新やコミットを行わず SVG のみ生成 |
+
+<details>
+<summary>任意：OpenAI 互換 AI 分類器の設定例（<code>ai_classifier: "true"</code>）</summary>
+
+デフォルトのプロバイダーは固定されていません。API キーをリポジトリシークレット（例：`AI_API_KEY`）に保存し、`ai_base_url`・`ai_model`・`ai_api_key` をあわせて指定してください。
+
+```yaml
+      - uses: meowbutlerdev/signoff@v1
+        with:
+          auto_commit: "true"
+          ai_classifier: "true"
+          ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+          ai_model: "gemini-2.5-flash"
+          ai_api_key: ${{ secrets.AI_API_KEY }}
+```
+
+| プロバイダー | `ai_base_url` | `ai_model` の例 |
+| --- | --- | --- |
+| **Google Gemini (AI Studio)** | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| **Groq** | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | `openrouter/free` |
+| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` |
+
+> `ai_base_url`・`ai_api_key`・`ai_model` のいずれかが未設定の場合やプロバイダーエラー時は、警告を出力して標準のルールベース分類へ安全にフォールバックします。
+
+</details>
 
 ---
 
@@ -420,7 +448,7 @@ adr_logs:
    - **AI コーディング規約:** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor`, `.claude`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`, `.github/instructions`
 4. **`SHIPPED RELEASES`** *(Indigo)* — 期間内の公開リリース件数（下書き除く。外部／Organization リポジトリは自身が作成したリリースのみ、個人リポジトリは自身または自動化によるリリースを含む）
 5. **`CI CHECKS PASSED`** *(Teal)* — `SUCCESS` の CI ステータスを持つコミット数と成功率。フィーチャーブランチ上の試行錯誤で不利にならないよう、統合ブランチ（デフォルトブランチ＋存在する場合は `dev`/`develop`）を対象に集計
-6. **`HARDENING RATIO`** *(Crimson)* — 多言語 3 段階分類器（英語・韓国語・日本語・中国語＋Conventional Commits＋Gitmoji＋任意の GitHub Models）で `fix` / `security` / `refactor` / `test`・`harden` に分類されたコミット比率
+6. **`HARDENING RATIO`** *(Crimson)* — 多言語 3 段階分類器（英語・韓国語・日本語・中国語＋Conventional Commits＋Gitmoji＋任意の OpenAI 互換 AI 分類器）で `fix` / `security` / `refactor` / `test`・`harden` に分類されたコミット比率
 7. **`SIGNED COMMITS`** *(Violet)* — 有効なローカル GPG/SSH 署名（`signature.isValid && !wasSignedByGitHub`）を持つコミット件数。コンパクトレイアウトでは 1 件以上で `[✓ GPG/SSH]` を表示し、0 件では自動で非表示
 
 ### ブランチおよびリポジトリ探索範囲

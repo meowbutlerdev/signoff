@@ -386,9 +386,37 @@ adr_logs:
 | `preserve_on_error` | `"true"` | Keep existing SVGs intact if GitHub API is temporarily unavailable |
 | `auto_commit` | `"false"` | Automatically commit and push updated SVGs and `README.md` |
 | `commit_message` | `chore(signoff): update verified engineering profile` | Commit message when `auto_commit` is `"true"` |
-| `ai_classifier` | `"false"` | Opt-in GitHub Models fallback classifier for ambiguous public commits (requires `permissions: models: read`) |
-| `ai_model` | `openai/gpt-4o-mini` | GitHub Models model ID when `ai_classifier` is `"true"` |
+| `ai_classifier` | `"false"` | Opt-in OpenAI-compatible AI fallback classifier for ambiguous public commits (requires `ai_base_url`, `ai_api_key`, `ai_model`) |
+| `ai_base_url` | *(none)* | OpenAI-compatible Chat Completions API base URL when `ai_classifier` is `"true"` (e.g. Gemini AI Studio, Groq, OpenRouter, OpenAI) |
+| `ai_api_key` | *(none)* | Provider API key when `ai_classifier` is `"true"` (pass via `${{ secrets.AI_API_KEY }}`; never store in `profile.config.yml`) |
+| `ai_model` | *(none)* | Model ID for the configured provider when `ai_classifier` is `"true"` (e.g. `gemini-2.5-flash`, `openai/gpt-oss-20b`, `openrouter/free`, `gpt-4o-mini`) |
 | `dry_run` | `"false"` | Generate SVGs without modifying `README.md` or committing |
+
+<details>
+<summary>Optional: Configuring the OpenAI-compatible AI classifier (<code>ai_classifier: "true"</code>)</summary>
+
+No default provider is hardcoded. Save your provider's API key as a repository secret (e.g. `AI_API_KEY`) and specify `ai_base_url`, `ai_model`, and `ai_api_key` together:
+
+```yaml
+      - uses: meowbutlerdev/signoff@v1
+        with:
+          auto_commit: "true"
+          ai_classifier: "true"
+          ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+          ai_model: "gemini-2.5-flash"
+          ai_api_key: ${{ secrets.AI_API_KEY }}
+```
+
+| Provider | `ai_base_url` | Example `ai_model` |
+| --- | --- | --- |
+| **Google Gemini (AI Studio)** | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| **Groq** | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | `openrouter/free` |
+| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` |
+
+> If any of `ai_base_url`, `ai_api_key`, or `ai_model` is omitted (or if the provider returns an error), Signoff logs a warning and falls back gracefully to the built-in rule-based classifier.
+
+</details>
 
 ---
 
@@ -420,7 +448,7 @@ From 7 candidate metrics (each with a fixed identity color), Signoff automatical
    - **AI guardrail docs:** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor`, `.claude`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`, `.github/instructions`
 4. **`SHIPPED RELEASES`** *(Indigo)* — Published non-draft releases (in external/org repos, only releases authored by you; in your own repos, releases by you or repo automation).
 5. **`CI CHECKS PASSED`** *(Teal)* — Commits with `SUCCESS` CI status rollup and pass rate, scoped to integration branches (default branch + `dev`/`develop` when present) so feature-branch debugging doesn't unfairly penalize pass rate.
-6. **`HARDENING RATIO`** *(Crimson)* — Percentage of inspected commits classified as `fix`, `security`, `refactor`, or `test`/`harden` via the multilingual 3-stage classifier (English, Korean, Japanese, Chinese + Conventional Commits + Gitmoji + optional GitHub Models fallback).
+6. **`HARDENING RATIO`** *(Crimson)* — Percentage of inspected commits classified as `fix`, `security`, `refactor`, or `test`/`harden` via the multilingual 3-stage classifier (English, Korean, Japanese, Chinese + Conventional Commits + Gitmoji + optional OpenAI-compatible AI fallback).
 7. **`SIGNED COMMITS`** *(Violet)* — Commits with a valid local GPG/SSH signature (`signature.isValid && !wasSignedByGitHub`). Compact layouts display this cleanly as `[✓ GPG/SSH]` when at least 1 local signed commit exists, and omit the badge when 0.
 
 ### Branch & Repository Discovery

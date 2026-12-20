@@ -386,9 +386,37 @@ adr_logs:
 | `preserve_on_error` | `"true"` | GitHub API 临时异常时保留现有 SVG，不覆盖为回退数据 |
 | `auto_commit` | `"false"` | 自动提交并推送更新后的 SVG 和 `README.md` |
 | `commit_message` | `chore(signoff): update verified engineering profile` | `auto_commit` 开启时使用的提交信息 |
-| `ai_classifier` | `"false"` | 可选开启 GitHub Models 分类器处理语义模糊的公开提交（需在工作流添加 `permissions: models: read`） |
-| `ai_model` | `openai/gpt-4o-mini` | 开启 `ai_classifier` 时使用的 GitHub Models 模型 ID |
+| `ai_classifier` | `"false"` | 可选开启 OpenAI 兼容 AI 分类器处理语义模糊的公开提交（需同时配置 `ai_base_url`、`ai_api_key`、`ai_model`） |
+| `ai_base_url` | *(无)* | 开启 `ai_classifier` 时的 OpenAI 兼容 Chat Completions API 基础地址（如 Gemini AI Studio、Groq、OpenRouter、OpenAI） |
+| `ai_api_key` | *(无)* | 开启 `ai_classifier` 时的服务商 API 密钥（通过 `${{ secrets.AI_API_KEY }}` 传入，禁止写入 `profile.config.yml`） |
+| `ai_model` | *(无)* | 开启 `ai_classifier` 时使用的模型 ID（如 `gemini-2.5-flash`、`openai/gpt-oss-20b`、`openrouter/free`、`gpt-4o-mini`） |
 | `dry_run` | `"false"` | 仅生成 SVG，不修改 `README.md` 也不提交 |
+
+<details>
+<summary>可选：OpenAI 兼容 AI 分类器配置示例（<code>ai_classifier: "true"</code>）</summary>
+
+Signoff 不预设默认服务商。请将服务商 API 密钥保存为仓库 Secret（例如 `AI_API_KEY`），并同时指定 `ai_base_url`、`ai_model` 与 `ai_api_key`：
+
+```yaml
+      - uses: meowbutlerdev/signoff@v1
+        with:
+          auto_commit: "true"
+          ai_classifier: "true"
+          ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+          ai_model: "gemini-2.5-flash"
+          ai_api_key: ${{ secrets.AI_API_KEY }}
+```
+
+| 服务商 | `ai_base_url` | `ai_model` 示例 |
+| --- | --- | --- |
+| **Google Gemini (AI Studio)** | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| **Groq** | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | `openrouter/free` |
+| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` |
+
+> 若 `ai_base_url`、`ai_api_key` 或 `ai_model` 任一项缺失，或服务商请求失败，Signoff 会输出警告并平滑回退到内置规则分类器，不影响主页卡片生成。
+
+</details>
 
 ---
 
@@ -420,7 +448,7 @@ adr_logs:
    - **AI 编程规范：** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor`, `.claude`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`, `.github/instructions`
 4. **`SHIPPED RELEASES`** *(Indigo)* — 周期内已发布的正式版本数（不含草稿；外部／组织仓库仅统计本人发布，个人仓库包含本人及自动化发布）
 5. **`CI CHECKS PASSED`** *(Teal)* — CI 状态为 `SUCCESS` 的提交数与通过率。仅基于集成分支（默认分支 + 存在时的 `dev`/`develop`）计算，避免功能分支调试失败拉低通过率
-6. **`HARDENING RATIO`** *(Crimson)* — 经多语言三阶段分类器（英／韩／日／中关键词 + Conventional Commits + Gitmoji + 可选 GitHub Models）识别为 `fix`、`security`、`refactor`、`test`/`harden` 的提交占比
+6. **`HARDENING RATIO`** *(Crimson)* — 经多语言三阶段分类器（英／韩／日／中关键词 + Conventional Commits + Gitmoji + 可选 OpenAI 兼容 AI 分类器）识别为 `fix`、`security`、`refactor`、`test`/`harden` 的提交占比
 7. **`SIGNED COMMITS`** *(Violet)* — 带有有效本地 GPG/SSH 签名（`signature.isValid && !wasSignedByGitHub`）的提交数。紧凑布局中 ≥1 条时显示 `[✓ GPG/SSH]` 徽章，为 0 时自动省略
 
 ### 分支与仓库发现范围

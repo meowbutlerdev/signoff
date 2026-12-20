@@ -4,7 +4,7 @@
 
 - Signoff runs entirely inside your own GitHub Actions runner.
 - By default (`ai_classifier: false`), it communicates **only** with `https://api.github.com/graphql` using your workflow's `GITHUB_TOKEN` (or optional `GH_PAT`).
-- No telemetry, analytics, or commit contents are sent to any third-party server unless you explicitly opt in to `ai_classifier: true` (which calls GitHub Models at `https://models.github.ai/inference/chat/completions` using your `GITHUB_TOKEN` with `models: read` permission).
+- No telemetry, analytics, or commit contents are sent to any third-party server unless you explicitly opt in to `ai_classifier: true` with your own `ai_base_url`, `ai_model`, and `ai_api_key` (which sends up to 20 ambiguous public commit headlines to your configured OpenAI-compatible Chat Completions endpoint). `ai_api_key` is accepted only via Action input/environment variables and is rejected in `profile.config.yml`.
 
 ## Reporting a Vulnerability
 

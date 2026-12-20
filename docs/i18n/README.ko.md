@@ -386,9 +386,37 @@ adr_logs:
 | `preserve_on_error` | `"true"` | GitHub API 일시 장애 시 기존 SVG를 덮어쓰지 않고 보존 |
 | `auto_commit` | `"false"` | 생성된 SVG와 `README.md`를 자동 커밋·푸시 |
 | `commit_message` | `chore(signoff): update verified engineering profile` | `auto_commit` 활성화 시 사용할 커밋 메시지 |
-| `ai_classifier` | `"false"` | 모호한 공개 커밋에 GitHub Models 분류기 선택 적용 (워크플로우에 `permissions: models: read` 필요) |
-| `ai_model` | `openai/gpt-4o-mini` | `ai_classifier` 활성화 시 사용할 GitHub Models 모델 ID |
+| `ai_classifier` | `"false"` | 모호한 공개 커밋에 OpenAI 호환 AI 분류기 선택 적용 (`ai_base_url`, `ai_api_key`, `ai_model` 지정 필요) |
+| `ai_base_url` | *(없음)* | `ai_classifier` 활성화 시 사용할 OpenAI 호환 Chat Completions API 기본 URL (예: Gemini AI Studio, Groq, OpenRouter, OpenAI) |
+| `ai_api_key` | *(없음)* | `ai_classifier` 활성화 시 사용할 프로바이더 API 키 (`${{ secrets.AI_API_KEY }}`로 전달; `profile.config.yml` 저장 불가) |
+| `ai_model` | *(없음)* | `ai_classifier` 활성화 시 사용할 모델 ID (예: `gemini-2.5-flash`, `openai/gpt-oss-20b`, `openrouter/free`, `gpt-4o-mini`) |
 | `dry_run` | `"false"` | `README.md` 수정 및 커밋 없이 SVG만 생성 |
+
+<details>
+<summary>선택 사항: OpenAI 호환 AI 분류기 설정 예시 (<code>ai_classifier: "true"</code>)</summary>
+
+특정 프로바이더를 기본값으로 고정하지 않습니다. 사용하려는 프로바이더의 API 키를 저장소 시크릿(예: `AI_API_KEY`)에 등록한 뒤 `ai_base_url`, `ai_model`, `ai_api_key`를 함께 지정하세요.
+
+```yaml
+      - uses: meowbutlerdev/signoff@v1
+        with:
+          auto_commit: "true"
+          ai_classifier: "true"
+          ai_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+          ai_model: "gemini-2.5-flash"
+          ai_api_key: ${{ secrets.AI_API_KEY }}
+```
+
+| 프로바이더 | `ai_base_url` | `ai_model` 예시 |
+| --- | --- | --- |
+| **Google Gemini (AI Studio)** | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| **Groq** | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` |
+| **OpenRouter** | `https://openrouter.ai/api/v1` | `openrouter/free` |
+| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` |
+
+> `ai_base_url`, `ai_api_key`, `ai_model` 중 하나라도 비어 있거나 프로바이더 오류가 발생하면 경고를 출력하고 기본 규칙 기반 분류로 안전하게 폴백합니다.
+
+</details>
 
 ---
 
@@ -420,7 +448,7 @@ adr_logs:
    - **AI 코딩 규칙 문서:** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor`, `.claude`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`, `.github/instructions`
 4. **`SHIPPED RELEASES`** *(Indigo)* — 기간 내 게시된 정식(non-draft) 릴리즈 수 (외부·조직 저장소는 본인 작성 릴리즈만, 개인 저장소는 본인 또는 자동화 배포 릴리즈 포함)
 5. **`CI CHECKS PASSED`** *(Teal)* — `SUCCESS` CI 상태를 가진 커밋 수와 통과율. 피처 브랜치 디버깅 과정의 실패가 불리하게 작용하지 않도록 통합 브랜치(기본 브랜치 + 존재하는 경우 `dev`/`develop`) 기준으로 집계
-6. **`HARDENING RATIO`** *(Crimson)* — 검사된 커밋 중 다국어 3단계 분류기(한·영·일·중 키워드 + Conventional Commits + Gitmoji + 선택적 GitHub Models)로 `fix`, `security`, `refactor`, `test`/`harden`으로 판정된 비율
+6. **`HARDENING RATIO`** *(Crimson)* — 검사된 커밋 중 다국어 3단계 분류기(한·영·일·중 키워드 + Conventional Commits + Gitmoji + 선택적 OpenAI 호환 AI 분류기)로 `fix`, `security`, `refactor`, `test`/`harden`으로 판정된 비율
 7. **`SIGNED COMMITS`** *(Violet)* — 유효한 로컬 GPG/SSH 서명(`signature.isValid && !wasSignedByGitHub`)이 포함된 커밋 수. 컴팩트 레이아웃에서는 1건 이상일 때 `[✓ GPG/SSH]` 배지로 표시하며, 0건이면 자연스럽게 생략
 
 ### 브랜치 및 저장소 탐색 범위
