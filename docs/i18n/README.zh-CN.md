@@ -31,15 +31,15 @@
 
 | 布局 | 尺寸 | 输出文件 | 适用场景 |
 | --- | --- | --- | --- |
-| **`telemetry`** *(默认)* | `800×220` | `telemetry-{dark,light}.svg` | 单卡紧凑仪表盘，包含质量规范覆盖条、核心 4 项指标与代码健康度（Code Hygiene）条 |
-| **`bento`** | `840×260` | `bento-{dark,light}.svg` | 模块化网格，包含环形图与已验证信号卡片 |
-| **`passport`** | `760×240` | `passport-{dark,light}.svg` | 结构化条目（`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`）+ 圆形验证印章 |
+| **`telemetry`** *(默认)* | `800×246` | `telemetry-{dark,light}.svg` | 单卡紧凑仪表盘，包含质量规范覆盖条、核心 4 项指标与代码健康度（Code Hygiene）条 |
+| **`bento`** | `840×290` | `bento-{dark,light}.svg` | 模块化网格，包含环形图与已验证信号卡片 |
+| **`passport`** | `760×264` | `passport-{dark,light}.svg` | 结构化条目（`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`）+ 圆形验证印章 |
 | **`terminal`** | `720×动态` | `terminal-{dark,light}.svg` | 极简 CLI 输出风格，自动隐藏为 0 的条目并按内容动态调整高度 |
 | **`full`** | `880px` × 4 | `{hero,ledger,audit-log,signoff}-{dark,light}.svg` | 四卡完整仪表盘，支持通过 `modules` 按需组合 |
 
 > **预览说明：** 下方 4 种紧凑布局均同时展示了 **Hybrid** 主页（存在本地签名提交 → 显示 `[✓ GPG/SSH]` 徽章）与 **Solo** 主页（无签名提交 → 自动隐藏 `[✓ GPG/SSH]` 徽章）。
 
-### 1. `telemetry`（默认 · 800×220）
+### 1. `telemetry`（默认 · 800×246）
 
 <div align="center">
 
@@ -73,7 +73,7 @@
 
 </details>
 
-### 2. `bento`（模块化网格 · 840×260）
+### 2. `bento`（模块化网格 · 840×290）
 
 <div align="center">
 
@@ -107,7 +107,7 @@
 
 </details>
 
-### 3. `passport`（护照风格 · 760×240）
+### 3. `passport`（护照风格 · 760×264）
 
 <div align="center">
 

@@ -10,10 +10,10 @@ status: "AUDITING PRODUCTION"
 
 # ── Layout & Output Paths ──────────────────────────────────────────────────────
 # Available layouts:
-#   telemetry (default, compact ~800x220 dashboard)
-#   bento     (compact ~840x260 modular grid)
-#   passport  (compact ~760x240 audit passport)
-#   terminal  (compact ~720x230 CLI output, dynamic height)
+#   telemetry (default, compact 800x246 dashboard)
+#   bento     (compact 840x290 modular grid)
+#   passport  (compact 760x264 audit passport)
+#   terminal  (compact 720x dynamic CLI output)
 #   full      (classic 4-card dashboard: hero, ledger, audit-log, signoff)
 layout: "telemetry"
 

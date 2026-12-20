@@ -31,15 +31,15 @@ GitHub プロフィール向けにダーク／ライト自動対応のエンジ�
 
 | レイアウト | サイズ | 出力ファイル | 特徴 |
 | --- | --- | --- | --- |
-| **`telemetry`** *(デフォルト)* | `800×220` | `telemetry-{dark,light}.svg` | 品質ガードレールバー・主要 4 指標・コード健全性（Code Hygiene）バーを 1 枚にまとめたコンパクトダッシュボード |
-| **`bento`** | `840×260` | `bento-{dark,light}.svg` | ドーナツチャートと検証シグナルタイルで構成されたモジュラーグリッド |
-| **`passport`** | `760×240` | `passport-{dark,light}.svg` | 項目別サマリー（`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`）＋円形検証スタンプ |
+| **`telemetry`** *(デフォルト)* | `800×246` | `telemetry-{dark,light}.svg` | 品質ガードレールバー・主要 4 指標・コード健全性（Code Hygiene）バーを 1 枚にまとめたコンパクトダッシュボード |
+| **`bento`** | `840×290` | `bento-{dark,light}.svg` | ドーナツチャートと検証シグナルタイルで構成されたモジュラーグリッド |
+| **`passport`** | `760×264` | `passport-{dark,light}.svg` | 項目別サマリー（`GUARDRAILS`, `GOVERNANCE`, `DELIVERY`, `HYGIENE`, `IDENTITY`）＋円形検証スタンプ |
 | **`terminal`** | `720×可変` | `terminal-{dark,light}.svg` | CLI 出力風スタイル。0 件の項目を自動で非表示にし、表示行数に応じて高さを調整 |
 | **`full`** | `880px` × 4 | `{hero,ledger,audit-log,signoff}-{dark,light}.svg` | `modules` でカードを取捨選択できる 4 カード構成のフルダッシュボード |
 
 > **プレビューについて:** 下記のコンパクトレイアウト 4 種では、**Hybrid** プロフィール（ローカル署名あり → `[✓ GPG/SSH]` バッジ表示）と **Solo** プロフィール（署名なし → `[✓ GPG/SSH]` バッジ自動非表示）の両方を掲載しています。
 
-### 1. `telemetry`（デフォルト · 800×220）
+### 1. `telemetry`（デフォルト · 800×246）
 
 <div align="center">
 
@@ -73,7 +73,7 @@ GitHub プロフィール向けにダーク／ライト自動対応のエンジ�
 
 </details>
 
-### 2. `bento`（モジュラーグリッド · 840×260）
+### 2. `bento`（モジュラーグリッド · 840×290）
 
 <div align="center">
 
@@ -107,7 +107,7 @@ GitHub プロフィール向けにダーク／ライト自動対応のエンジ�
 
 </details>
 
-### 3. `passport`（パスポートスタイル · 760×240）
+### 3. `passport`（パスポートスタイル · 760×264）
 
 <div align="center">
 

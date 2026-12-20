@@ -31,7 +31,7 @@
       "type": "string",
       "enum": ["telemetry", "bento", "passport", "terminal", "full"],
       "default": "telemetry",
-      "description": "Layout preset to render: telemetry (default, compact ~800x220), bento (~840x260), passport (~760x240), terminal (~720x230 dynamic), or full (4-card dashboard)."
+      "description": "Layout preset to render: telemetry (default, compact 800x246), bento (840x290), passport (760x264), terminal (720x dynamic), or full (4-card dashboard)."
     },
     "include_audit_log": {
       "type": "boolean",
