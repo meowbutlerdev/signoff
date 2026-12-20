@@ -9,6 +9,7 @@ import { optimizeSvg } from "./optimizer.js";
 import {
   escapeXml,
   formatNumber as fmt,
+  formatReleaseRepoTag,
   measureMonoPx,
   renderGpgStampPill,
   renderRuleChips,
@@ -42,8 +43,10 @@ function selectVerificationRows(profile: AnalyzedProfile): TelemetryRow[] {
         : "personal repos";
 
   const releaseDetail =
-    v.latestPublicReleaseTag && v.releaseReposCount > 0
-      ? `${truncateMono(v.latestPublicReleaseTag, 12)} · ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}`
+    v.releaseReposCount === 1 &&
+    v.latestPublicReleaseTag &&
+    v.latestPublicReleaseRepo
+      ? formatReleaseRepoTag(v.latestPublicReleaseRepo, v.latestPublicReleaseTag, 21, " ")
       : v.releaseReposCount > 0
         ? `across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}`
         : "published";
@@ -78,7 +81,7 @@ function selectVerificationRows(profile: AnalyzedProfile): TelemetryRow[] {
       key: "shipped_releases",
       active: v.shippedReleases > 0,
       priority: 90,
-      label: "Releases Shipped",
+      label: "Shipped Releases",
       value: fmt(v.shippedReleases),
       detail: releaseDetail,
       accent: "indigo",

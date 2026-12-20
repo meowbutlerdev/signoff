@@ -9,6 +9,7 @@ import { optimizeSvg } from "./optimizer.js";
 import {
   escapeXml,
   formatNumber as fmt,
+  formatReleaseRepoTag,
   renderGpgStampPill,
   renderSvgDocument,
   truncateMono,
@@ -57,12 +58,33 @@ function buildTerminalLines(profile: AnalyzedProfile): TerminalLine[] {
   }
 
   if (v.shippedReleases > 0) {
-    const tagPart = v.latestPublicReleaseTag
-      ? ` · latest ${truncateMono(v.latestPublicReleaseTag, 14)}`
-      : "";
+    let releaseSummary: string;
+    if (
+      v.releaseReposCount === 1 &&
+      v.latestPublicReleaseTag &&
+      v.latestPublicReleaseRepo
+    ) {
+      const repoTag = formatReleaseRepoTag(
+        v.latestPublicReleaseRepo,
+        v.latestPublicReleaseTag,
+        32,
+        "@"
+      );
+      releaseSummary = `${fmt(v.shippedReleases)} shipped · ${repoTag}`;
+    } else if (v.latestPublicReleaseTag && v.latestPublicReleaseRepo) {
+      const repoTag = formatReleaseRepoTag(
+        v.latestPublicReleaseRepo,
+        v.latestPublicReleaseTag,
+        24,
+        "@"
+      );
+      releaseSummary = `${fmt(v.shippedReleases)} shipped across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"} · latest ${repoTag}`;
+    } else {
+      releaseSummary = `${fmt(v.shippedReleases)} shipped across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}`;
+    }
     lines.push({
       key: "releases",
-      summary: `${fmt(v.shippedReleases)} shipped across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}${tagPart}`,
+      summary: releaseSummary,
       accent: "indigo",
     });
   }

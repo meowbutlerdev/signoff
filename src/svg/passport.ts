@@ -9,6 +9,7 @@ import { optimizeSvg } from "./optimizer.js";
 import {
   escapeXml,
   formatNumber as fmt,
+  formatReleaseRepoTag,
   measureMonoPx,
   renderGpgStampPill,
   renderSvgDocument,
@@ -63,11 +64,30 @@ function buildPassportRows(profile: AnalyzedProfile): PassportRow[] {
   let deliveryVal: string;
   let deliveryVerified: boolean;
   if (v.shippedReleases > 0) {
-    const tagPart = v.latestPublicReleaseTag
-      ? ` · latest ${truncateMono(v.latestPublicReleaseTag, 14)}`
-      : "";
     const relWord = v.shippedReleases === 1 ? "release" : "releases";
-    deliveryVal = `${fmt(v.shippedReleases)} ${relWord} across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}${tagPart}`;
+    if (
+      v.releaseReposCount === 1 &&
+      v.latestPublicReleaseTag &&
+      v.latestPublicReleaseRepo
+    ) {
+      const repoTag = formatReleaseRepoTag(
+        v.latestPublicReleaseRepo,
+        v.latestPublicReleaseTag,
+        26,
+        " "
+      );
+      deliveryVal = `${fmt(v.shippedReleases)} ${relWord} · ${repoTag}`;
+    } else if (v.latestPublicReleaseTag && v.latestPublicReleaseRepo) {
+      const repoTag = formatReleaseRepoTag(
+        v.latestPublicReleaseRepo,
+        v.latestPublicReleaseTag,
+        20,
+        " "
+      );
+      deliveryVal = `${fmt(v.shippedReleases)} ${relWord} · ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"} · ${repoTag}`;
+    } else {
+      deliveryVal = `${fmt(v.shippedReleases)} ${relWord} across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}`;
+    }
     deliveryVerified = true;
   } else if (v.ciChecksPassed > 0) {
     deliveryVal = `${fmt(v.ciChecksPassed)} verified green ${v.ciChecksPassed === 1 ? "build" : "builds"}`;
