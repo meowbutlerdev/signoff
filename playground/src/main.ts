@@ -20,7 +20,9 @@ import {
   LAYOUT_WIDTHS,
   type AnalyzedProfile,
   type AuditLogItem,
+  type AuditLogStrategy,
   type AuditSourceType,
+  type KpiKey,
   type LayoutKey,
   type LookbackMonths,
   type ModuleKey,
@@ -92,6 +94,8 @@ interface PlaygroundState {
   clickableAuditLog: boolean;
   modules: ModuleKey[];
   auditLogSources: AuditSourceType[];
+  auditLogStrategy: AuditLogStrategy;
+  pinKpis: KpiKey[];
   lookbackMonths: LookbackMonths;
   periodChoice: string;
   auditLogLimit: number;
@@ -116,6 +120,8 @@ const state: PlaygroundState = {
   clickableAuditLog: true,
   modules: [...ALL_MODULES],
   auditLogSources: [...ALL_AUDIT_SOURCES],
+  auditLogStrategy: "chronological",
+  pinKpis: [],
   lookbackMonths: 12,
   periodChoice: "default",
   auditLogLimit: 5,
@@ -409,6 +415,17 @@ function buildWorkflowYaml(): string {
   if (isAuditLogVisible() && state.auditLogLimit !== 5) {
     withLines.push(`          audit_log_limit: "${state.auditLogLimit}"`);
   }
+  if (isAuditLogVisible() && state.auditLogStrategy !== "chronological") {
+    withLines.push(`          audit_log_strategy: "${state.auditLogStrategy}"`);
+  }
+  if (
+    (state.layout === "telemetry" ||
+      state.layout === "bento" ||
+      state.layout === "full") &&
+    state.pinKpis.length > 0
+  ) {
+    withLines.push(`          pin_kpis: "${state.pinKpis.join(",")}"`);
+  }
   if (state.lookbackMonths !== 12) {
     withLines.push(`          lookback_months: "${state.lookbackMonths}"`);
   }
@@ -482,11 +499,22 @@ function buildProfileConfigYaml(): string {
   if (isAuditLogVisible() && state.auditLogLimit !== 5) {
     lines.push(`audit_log_limit: ${state.auditLogLimit}`);
   }
+  if (isAuditLogVisible() && state.auditLogStrategy !== "chronological") {
+    lines.push(`audit_log_strategy: "${state.auditLogStrategy}"`);
+  }
   if (
     isAuditLogVisible() &&
     state.auditLogSources.length < ALL_AUDIT_SOURCES.length
   ) {
     lines.push(`audit_log_sources: [${state.auditLogSources.join(", ")}]`);
+  }
+  if (
+    (state.layout === "telemetry" ||
+      state.layout === "bento" ||
+      state.layout === "full") &&
+    state.pinKpis.length > 0
+  ) {
+    lines.push(`pin_kpis: [${state.pinKpis.join(", ")}]`);
   }
   if (customColors) {
     lines.push(`colors:`);
@@ -640,10 +668,12 @@ function render(): void {
     aiModel: "",
     modules: state.modules.length > 0 ? [...state.modules] : [...ALL_MODULES],
     auditLogLimit: state.auditLogLimit,
+    auditLogStrategy: state.auditLogStrategy,
     auditLogSources:
       state.auditLogSources.length > 0
         ? [...state.auditLogSources]
         : [...ALL_AUDIT_SOURCES],
+    pinKpis: [...state.pinKpis],
     showVerificationStatuses: [...DEFAULT_VERIFICATION_STATUSES],
     statusLabels: {},
     customBadges: [],
@@ -691,6 +721,14 @@ function render(): void {
   document
     .getElementById("audit-log-details")!
     .classList.toggle("hidden", !isAuditLogVisible());
+  document
+    .getElementById("pin-kpis-section")!
+    .classList.toggle(
+      "hidden",
+      state.layout !== "telemetry" &&
+        state.layout !== "bento" &&
+        state.layout !== "full"
+    );
   document
     .getElementById("bio-field-row")!
     .classList.toggle("hidden", state.layout !== "full");
@@ -882,6 +920,32 @@ function bindEvents(): void {
     state.auditLogLimit = Number.parseInt(limitEl.value, 10);
     limitVal.textContent = String(state.auditLogLimit);
     render();
+  });
+
+  const strategyEl = document.getElementById(
+    "opt-audit-strategy"
+  ) as HTMLSelectElement;
+  strategyEl.addEventListener("change", () => {
+    state.auditLogStrategy = strategyEl.value as AuditLogStrategy;
+    render();
+  });
+
+  document.querySelectorAll<HTMLInputElement>("[data-pin-kpi]").forEach((el) => {
+    el.addEventListener("change", () => {
+      const key = el.dataset.pinKpi as KpiKey;
+      if (el.checked) {
+        if (state.pinKpis.length >= 4) {
+          el.checked = false;
+          return;
+        }
+        if (!state.pinKpis.includes(key)) {
+          state.pinKpis = [...state.pinKpis, key];
+        }
+      } else {
+        state.pinKpis = state.pinKpis.filter((k) => k !== key);
+      }
+      render();
+    });
   });
 
   const titleEl = document.getElementById("opt-title") as HTMLInputElement;

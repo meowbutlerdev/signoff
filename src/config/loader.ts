@@ -3,14 +3,18 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { z } from "zod";
 import {
+  ALL_AUDIT_LOG_STRATEGIES,
   ALL_AUDIT_SOURCES,
+  ALL_KPI_KEYS,
   ALL_LAYOUTS,
   ALL_MODULES,
   ALL_PERIOD_DISPLAY_TARGETS,
   DEFAULT_PERIOD_DISPLAY_COMPACT,
   DEFAULT_PERIOD_DISPLAY_FULL,
   DEFAULT_VERIFICATION_STATUSES,
+  type AuditLogStrategy,
   type AuditSourceType,
+  type KpiKey,
   type LayoutKey,
   type LookbackMonths,
   type ModuleKey,
@@ -36,6 +40,16 @@ const periodDisplaySchema = z.enum([
 const moduleKeySchema = z.enum(["hero", "ledger", "audit-log", "signoff"]);
 const accentColorSchema = z.enum(["emerald", "cyan", "amber", "crimson"]);
 const auditSourceSchema = z.enum(["adr", "review", "pr", "release", "commit"]);
+const auditLogStrategySchema = z.enum(["chronological", "balanced"]);
+const kpiKeySchema = z.enum([
+  "pr_reviews",
+  "merged_prs",
+  "guardrailed_repos",
+  "shipped_releases",
+  "ci_checks",
+  "hardening_ratio",
+  "signed_commits",
+]);
 const verificationStatusSchema = z.enum([
   "APPROVED",
   "MERGED",
@@ -110,8 +124,10 @@ const yamlConfigSchema = z
     ai_base_url: z.string().min(1).max(300).optional(),
     ai_model: z.string().min(1).max(120).optional(),
     modules: z.array(moduleKeySchema).min(1).max(4).optional(),
+    pin_kpis: z.array(kpiKeySchema).max(4).optional(),
     audit_log_limit: z.number().int().min(1).max(10).optional(),
     audit_log_sources: z.array(auditSourceSchema).min(1).max(5).optional(),
+    audit_log_strategy: auditLogStrategySchema.optional(),
     show_verification_statuses: z
       .array(verificationStatusSchema)
       .max(5)
@@ -234,6 +250,38 @@ function parseModulesInput(raw: string | undefined): ModuleKey[] | undefined {
   );
   if (valid.length === 0) return undefined;
   return Array.from(new Set(valid));
+}
+
+export function parseAuditLogStrategy(
+  value: string | undefined,
+  fallback: AuditLogStrategy
+): AuditLogStrategy {
+  if (!value) return fallback;
+  const lower = value.trim().toLowerCase();
+  if ((ALL_AUDIT_LOG_STRATEGIES as readonly string[]).includes(lower)) {
+    return lower as AuditLogStrategy;
+  }
+  return fallback;
+}
+
+export function parsePinKpisInput(
+  raw: string | undefined
+): KpiKey[] | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  if (["none", "off", "[]"].includes(trimmed)) {
+    return [];
+  }
+  const parts = trimmed
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const valid = parts.filter((p): p is KpiKey =>
+    (ALL_KPI_KEYS as readonly string[]).includes(p)
+  );
+  if (valid.length === 0) return undefined;
+  return Array.from(new Set(valid)).slice(0, 4);
 }
 
 function isUserScopedToken(token: string): boolean {
@@ -434,6 +482,16 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
     parsedYaml.modules ??
     [...ALL_MODULES];
 
+  const envPinKpis = parsePinKpisInput(
+    readActionInput(env, "pin_kpis") ?? env.SIGNOFF_PIN_KPIS
+  );
+  const pinKpis: KpiKey[] =
+    envPinKpis !== undefined
+      ? envPinKpis
+      : parsedYaml.pin_kpis !== undefined
+        ? Array.from(new Set(parsedYaml.pin_kpis)).slice(0, 4)
+        : [];
+
   const auditLogLimit = parseIntClamped(
     readActionInput(env, "audit_log_limit") ?? env.SIGNOFF_AUDIT_LOG_LIMIT,
     1,
@@ -444,6 +502,11 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
   const auditLogSources: AuditSourceType[] = parsedYaml.audit_log_sources
     ? Array.from(new Set(parsedYaml.audit_log_sources))
     : [...ALL_AUDIT_SOURCES];
+
+  const auditLogStrategy = parseAuditLogStrategy(
+    readActionInput(env, "audit_log_strategy") ?? env.SIGNOFF_AUDIT_LOG_STRATEGY,
+    parsedYaml.audit_log_strategy ?? "chronological"
+  );
 
   const showVerificationStatuses: VerificationStatusKey[] =
     parsedYaml.show_verification_statuses !== undefined
@@ -472,8 +535,10 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
     aiBaseUrl,
     aiModel,
     modules,
+    pinKpis,
     auditLogLimit,
     auditLogSources,
+    auditLogStrategy,
     showVerificationStatuses,
     statusLabels: parsedYaml.status_labels ?? {},
     customBadges: parsedYaml.custom_badges ?? [],

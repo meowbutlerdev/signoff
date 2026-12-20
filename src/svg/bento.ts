@@ -60,6 +60,10 @@ function buildBentoCandidates(profile: AnalyzedProfile): BentoSignal[] {
         : "personal repos";
 
   const hardeningSub = `${fmt(v.hardeningCommits)}/${fmt(v.inspectedCommits)} commits`;
+  const signedSub =
+    v.signedCommitsRatio !== null
+      ? `${v.signedCommitsRatio}% GPG/SSH`
+      : "GPG/SSH signed";
 
   return [
     {
@@ -99,13 +103,22 @@ function buildBentoCandidates(profile: AnalyzedProfile): BentoSignal[] {
       accent: "teal",
     },
     {
-      key: "hardening",
+      key: "hardening_ratio",
       active: v.inspectedCommits > 0 && v.hardeningCommits > 0,
       priority: 80,
       label: "HARDENING RATIO",
       value: `${v.hardeningRatio}%`,
       sublabel: hardeningSub,
       accent: "crimson",
+    },
+    {
+      key: "signed_commits",
+      active: false,
+      priority: 70,
+      label: "SIGNED COMMITS",
+      value: fmt(v.signedCommits),
+      sublabel: signedSub,
+      accent: "violet",
     },
   ];
 }
@@ -187,12 +200,25 @@ export function renderBentoSvg(
   const topTileH = 102;
 
   const candidates = buildBentoCandidates(profile);
-  const activeCandidates = candidates
-    .filter((c) => c.active)
-    .sort((a, b) => b.priority - a.priority);
+  const byKey = new Map(candidates.map((c) => [c.key, c]));
+  const orderedSignals: BentoSignal[] = [];
+  const seen = new Set<string>();
 
-  // Pick top 2 active tiles (dynamically promotes when PR Reviews or Merged PRs is 0)
-  const topTiles: BentoSignal[] = [...activeCandidates.slice(0, 2)];
+  for (const pinnedKey of profile.pinKpis) {
+    const candidate = byKey.get(pinnedKey);
+    if (candidate && !seen.has(candidate.key)) {
+      orderedSignals.push(candidate);
+      seen.add(candidate.key);
+    }
+  }
+
+  const activeCandidates = candidates
+    .filter((c) => c.active && !seen.has(c.key))
+    .sort((a, b) => b.priority - a.priority);
+  orderedSignals.push(...activeCandidates);
+
+  // Pick top 2 tiles (pinned first, then highest-priority active)
+  const topTiles: BentoSignal[] = [...orderedSignals.slice(0, 2)];
   const topKeys = new Set(topTiles.map((t) => t.key));
   for (const fallbackKey of ["shipped_releases", "ci_checks"]) {
     if (topTiles.length >= 2) break;
@@ -219,11 +245,11 @@ export function renderBentoSvg(
     })
     .join("");
 
-  // Bottom Wide Tile: Verified Signals (dynamically promotes remaining active signals)
+  // Bottom Wide Tile: Verified Signals (dynamically promotes remaining pinned/active signals)
   const botY = gridY + topTileH + gap; // 164
   const botH = leftH - topTileH - gap; // 108
 
-  const remainingActive = activeCandidates.filter((c) => !topKeys.has(c.key));
+  const remainingActive = orderedSignals.filter((c) => !topKeys.has(c.key));
   const v = profile.verification;
   const hygieneFallback: BentoSignal = {
     key: "hygiene_split",
