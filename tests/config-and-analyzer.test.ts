@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   getDefaultPeriodDisplay,
   loadConfig,
+  parseAuditLogStrategy,
   parseLayout,
   parseLookbackMonths,
   parsePeriodDisplayInput,
+  parsePinKpisInput,
   resolveAiApiKey,
   resolveGitHubToken,
 } from "../src/config/loader.js";
@@ -530,6 +532,49 @@ describe("Config Loader & Token Resolution", () => {
       expect(() => loadConfig({ cwd: tmpDir, env: {} })).toThrow(
         /Invalid profile\.config\.yml/
       );
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("parses and loads audit_log_strategy and pin_kpis from YAML and env inputs", () => {
+    expect(parseAuditLogStrategy("balanced", "chronological")).toBe("balanced");
+    expect(parseAuditLogStrategy("CHRONOLOGICAL", "balanced")).toBe("chronological");
+    expect(parseAuditLogStrategy("invalid", "chronological")).toBe("chronological");
+
+    expect(parsePinKpisInput("hardening_ratio, signed_commits, pr_reviews, ci_checks, merged_prs")).toEqual([
+      "hardening_ratio",
+      "signed_commits",
+      "pr_reviews",
+      "ci_checks",
+    ]);
+    expect(parsePinKpisInput("signed_commits, signed_commits, unknown_key")).toEqual([
+      "signed_commits",
+    ]);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "signoff-p2-cfg-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, "profile.config.yml"),
+        [
+          'audit_log_strategy: "balanced"',
+          "pin_kpis: [hardening_ratio, signed_commits]",
+        ].join("\n"),
+        "utf8"
+      );
+      const yamlCfg = loadConfig({ cwd: tmpDir, env: {} });
+      expect(yamlCfg.auditLogStrategy).toBe("balanced");
+      expect(yamlCfg.pinKpis).toEqual(["hardening_ratio", "signed_commits"]);
+
+      const envOverride = loadConfig({
+        cwd: tmpDir,
+        env: {
+          INPUT_AUDIT_LOG_STRATEGY: "chronological",
+          INPUT_PIN_KPIS: "shipped_releases,ci_checks",
+        },
+      });
+      expect(envOverride.auditLogStrategy).toBe("chronological");
+      expect(envOverride.pinKpis).toEqual(["shipped_releases", "ci_checks"]);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
