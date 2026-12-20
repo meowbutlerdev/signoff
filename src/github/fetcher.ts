@@ -67,6 +67,40 @@ export async function resolveViewerLogin(token: string): Promise<string | null> 
   }
 }
 
+export type TagSignatureVerifier = (
+  owner: string,
+  repo: string,
+  tagOid: string
+) => Promise<boolean>;
+
+async function verifyAnnotatedTagSignature(
+  owner: string,
+  repo: string,
+  tagOid: string,
+  token: string
+): Promise<boolean> {
+  if (!token || !owner || !repo || !tagOid) return false;
+  try {
+    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/tags/${encodeURIComponent(tagOid)}`;
+    const response = await fetch(url, {
+      headers: {
+        authorization: `token ${token}`,
+        accept: "application/vnd.github+json",
+        "user-agent": GITHUB_USER_AGENT,
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as {
+      verification?: { verified?: boolean } | null;
+    };
+    return Boolean(data?.verification?.verified);
+  } catch {
+    return false;
+  }
+}
+
 export interface FetchGitHubOptions {
   username: string;
   token: string;
@@ -82,6 +116,7 @@ export interface FetchGitHubOptions {
   aiModel?: string;
   now?: Date;
   graphqlClient?: GraphQLClient;
+  verifyTagSignature?: TagSignatureVerifier;
 }
 
 export async function fetchGitHubAuditData(
@@ -293,7 +328,11 @@ export async function fetchGitHubAuditData(
   let aiClassifiedCount = 0;
 
   const inspectedRepoNames = new Set<string>();
-  const soloLogCandidates: Array<AuditLogItem & { sortKey: string }> = [];
+  type SoloLogCandidate = AuditLogItem & {
+    sortKey: string;
+    pendingAnnotatedTag?: { owner: string; repoName: string; tagOid: string };
+  };
+  const soloLogCandidates: SoloLogCandidate[] = [];
   const unmatchedCommits: Array<{
     id: string;
     repoLabel: string;
@@ -415,6 +454,24 @@ export async function fetchGitHubAuditData(
             ? `${rel.tagName} — ${rel.name}`
             : rel.tagName;
 
+        const tagTarget = rel.tag?.target;
+        const isLightweightSignedTag =
+          tagTarget?.__typename === "Commit" &&
+          isLocalVerifiedSignature(tagTarget.signature);
+        const repoOwner =
+          repo.owner?.login || repo.nameWithOwner.split("/")[0] || "";
+        const pendingAnnotatedTag =
+          tagTarget?.__typename === "Tag" && tagTarget.oid && repoOwner
+            ? {
+                owner: repoOwner,
+                repoName: repo.name,
+                tagOid: tagTarget.oid,
+              }
+            : undefined;
+        const releaseStatus: VerificationStatusKey = isLightweightSignedTag
+          ? "SIGNED"
+          : "RELEASED";
+
         soloLogCandidates.push({
           hash: shortHash(undefined, `${repo.name}-${rel.tagName}`),
           badge: "RELEASE",
@@ -429,9 +486,10 @@ export async function fetchGitHubAuditData(
           url: `https://github.com/${repo.nameWithOwner}/releases/tag/${encodeURIComponent(rel.tagName)}`,
           branchIndex: 0,
           source: "release",
-          verificationStatus: "RELEASED",
-          verificationTag: "RELEASED",
+          verificationStatus: releaseStatus,
+          verificationTag: releaseStatus,
           sortKey: published,
+          pendingAnnotatedTag,
         });
       }
 
@@ -623,12 +681,61 @@ export async function fetchGitHubAuditData(
       : null;
 
   soloLogCandidates.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
-  const soloLogs: AuditLogItem[] = soloLogCandidates
-    .slice(0, 20)
-    .map((item, idx) => ({
-      ...item,
-      branchIndex: idx % 4,
-    }));
+  const topSoloCandidates = soloLogCandidates.slice(0, 20);
+
+  const verifyTag: TagSignatureVerifier =
+    options.verifyTagSignature ??
+    (options.graphqlClient
+      ? async () => false
+      : (owner, repoName, tagOid) =>
+          verifyAnnotatedTagSignature(owner, repoName, tagOid, token));
+
+  const pendingTagChecks = new Map<
+    string,
+    { owner: string; repoName: string; tagOid: string }
+  >();
+  for (const item of topSoloCandidates) {
+    if (item.pendingAnnotatedTag) {
+      const { owner, repoName, tagOid } = item.pendingAnnotatedTag;
+      pendingTagChecks.set(
+        `${owner}/${repoName}:${tagOid}`,
+        item.pendingAnnotatedTag
+      );
+    }
+  }
+  const verifiedAnnotatedTags = new Set<string>();
+  if (pendingTagChecks.size > 0) {
+    await Promise.all(
+      Array.from(pendingTagChecks.entries()).map(async ([key, info]) => {
+        const verified = await verifyTag(
+          info.owner,
+          info.repoName,
+          info.tagOid
+        );
+        if (verified) verifiedAnnotatedTags.add(key);
+      })
+    );
+  }
+
+  const soloLogs: AuditLogItem[] = topSoloCandidates.map(
+    ({ pendingAnnotatedTag, ...item }, idx) => {
+      if (pendingAnnotatedTag) {
+        const key = `${pendingAnnotatedTag.owner}/${pendingAnnotatedTag.repoName}:${pendingAnnotatedTag.tagOid}`;
+        if (verifiedAnnotatedTags.has(key)) {
+          return {
+            ...item,
+            verificationStatus: "SIGNED",
+            verificationTag: "SIGNED",
+            branchIndex: idx % 4,
+          };
+        }
+      }
+      return {
+        ...item,
+        branchIndex: idx % 4,
+      };
+    }
+  );
 
   return {
     username: user.login,

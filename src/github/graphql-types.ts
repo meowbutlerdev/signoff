@@ -52,6 +52,12 @@ export interface GraphQLPullRequestNode {
   } | null;
 }
 
+export interface GraphQLReleaseTagTarget {
+  __typename?: "Tag" | "Commit" | string;
+  oid?: string;
+  signature?: { isValid?: boolean; wasSignedByGitHub?: boolean } | null;
+}
+
 export interface GraphQLReleaseNode {
   tagName: string;
   name?: string | null;
@@ -59,6 +65,9 @@ export interface GraphQLReleaseNode {
   publishedAt?: string | null;
   createdAt?: string | null;
   author?: { login?: string } | null;
+  tag?: {
+    target?: GraphQLReleaseTagTarget | null;
+  } | null;
 }
 
 export interface GraphQLCommitNode {
