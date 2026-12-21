@@ -488,7 +488,7 @@ Right-side status tags appear only when backed by a verified GitHub signal (cust
 - **What happens if the GitHub API has a temporary outage?**  
   With `preserve_on_error: "true"` (default), existing SVGs in `assets/signoff/` are kept untouched rather than overwritten with fallback data.
 - **Why was my scheduled workflow occasionally delayed or skipped?**  
-  GitHub Actions experiences heavy load at the top of the hour—especially `00:00 UTC`—which can cause scheduled runs to be delayed or dropped. Pick any off-peak minute and hour (e.g. `17 3 * * *`), and note that GitHub automatically disables scheduled workflows in public repositories with no commits for 60 consecutive days (re-enable from the **Actions** tab if needed).
+  GitHub Actions experiences heavy load at the top of the hour—especially `00:00 UTC`—which can cause scheduled runs to be delayed or dropped. Pick any off-peak minute and hour (e.g. `17 3 * * *`), and note that GitHub automatically disables scheduled workflows in public repositories with no commits for 60 consecutive days (re-enable from the **Actions** tab if needed). If a `schedule` still stops firing after updating `cron`, toggle **Actions → `...` → Disable workflow → Enable workflow** to force re-registration. For strict on-time runs without drops, you can trigger `workflow_dispatch` manually (**Run workflow**) or via an external scheduler (e.g. Cloudflare Workers Cron Triggers or cron-job.org) calling the GitHub `workflow_dispatch` API with a minimal fine-grained PAT (`Actions: Read and write` on your profile repo only).
 
 ---
 

@@ -488,7 +488,7 @@ adr_logs:
 - **GitHub API가 일시적으로 장애가 나면 프로필 SVG가 깨지나요?**  
   기본값인 `preserve_on_error: "true"` 덕분에 장애 시 폴백 데이터로 덮어쓰지 않고 기존 `assets/signoff/` 파일을 그대로 유지합니다.
 - **매일 예약된 워크플로우가 가끔 실행되지 않거나 지연되는 이유는 무엇인가요?**  
-  GitHub Actions는 매시 정각(특히 `00:00 UTC`)에 전 세계 스케줄 작업이 몰려 실행이 지연되거나 드롭될 수 있습니다. `17 3 * * *`처럼 정각을 피한 임의의 분/시각을 사용하세요. 또한 공개 저장소에 60일 연속 커밋 활동이 없으면 GitHub이 스케줄 워크플로우를 자동 비활성화하므로, 이 경우 **Actions** 탭에서 다시 활성화하면 됩니다.
+  GitHub Actions는 매시 정각(특히 `00:00 UTC`)에 전 세계 스케줄 작업이 몰려 실행이 지연되거나 드롭될 수 있습니다. `17 3 * * *`처럼 정각을 피한 임의의 분/시각을 사용하세요. 또한 공개 저장소에 60일 연속 커밋 활동이 없으면 GitHub이 스케줄 워크플로우를 자동 비활성화하므로, 이 경우 **Actions** 탭에서 다시 활성화하면 됩니다. `cron` 수정 후에도 스케줄이 전혀 실행되지 않는다면 **Actions → `...` → Disable workflow → Enable workflow**로 스케줄러를 강제 재등록해 보세요. 드롭 없이 정시 실행이 꼭 필요하다면 **Run workflow**로 수동 실행하거나, Cloudflare Workers Cron Triggers·cron-job.org 같은 외부 스케줄러에서 프로필 저장소 전용 최소 권한 Fine-grained PAT(`Actions: Read and write`)로 GitHub `workflow_dispatch` API를 호출할 수 있습니다.
 
 ---
 

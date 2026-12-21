@@ -478,7 +478,7 @@ Signoff 不预设默认服务商。请将服务商 API 密钥保存为仓库 Sec
 - **如果 GitHub API 临时故障，主页卡片会坏掉吗？**  
   默认开启 `preserve_on_error: "true"`，接口异常时会完整保留 `assets/signoff/` 中的现有 SVG，不会用回退数据覆盖。
 - **为什么定时工作流偶尔会延迟或未触发？**  
-  GitHub Actions 在整点（尤其是 `00:00 UTC`）负载极高，定时任务可能会被延迟甚至丢弃。建议将 `cron` 改为任意非整点时间（例如 `17 3 * * *`）。此外，公开仓库若连续 60 天无提交活动，GitHub 会自动停用定时工作流，届时在 **Actions** 标签页重新启用即可。
+  GitHub Actions 在整点（尤其是 `00:00 UTC`）负载极高，定时任务可能会被延迟甚至丢弃。建议将 `cron` 改为任意非整点时间（例如 `17 3 * * *`）。此外，公开仓库若连续 60 天无提交活动，GitHub 会自动停用定时工作流，届时在 **Actions** 标签页重新启用即可。如果修改 `cron` 后定时任务仍完全未触发，可在 **Actions → `...` → Disable workflow → Enable workflow** 中关闭再启用以强制重新注册。若需要准时执行且不丢弃，除手动点击 **Run workflow** 外，也可通过 Cloudflare Workers Cron Triggers 或 cron-job.org 等外部定时服务，使用仅限主页仓库最小权限的 Fine-grained PAT（`Actions: Read and write`）调用 GitHub `workflow_dispatch` API。
 
 ---
 
