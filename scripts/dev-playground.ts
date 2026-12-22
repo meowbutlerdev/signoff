@@ -204,8 +204,10 @@ async function start(): Promise<void> {
       });
       res.end(fs.readFileSync(safePath));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      sendJson(res, 500, { error: msg });
+      console.error("[signoff dev] Request error:", err);
+      sendJson(res, 500, {
+        error: "Internal server error. Check the local dev server console for details.",
+      });
     }
   });
 
