@@ -1,50 +1,36 @@
-name: Release & Floating Major Tag
+name: Release Please & Floating Major Tag
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches:
+      - main
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
-  release:
+  release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - name: Run Release Please
+        id: release
+        uses: googleapis/release-please-action@v4
         with:
+          token: ${{ github.token }}
+
+      - name: Checkout released tag
+        if: ${{ steps.release.outputs.release_created == 'true' && !contains(steps.release.outputs.tag_name, '-') }}
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.release.outputs.tag_name }}
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - run: npm run build:playground
-      - run: npm run verify:svgs
-      - name: Verify dist/index.cjs is up to date
-        run: |
-          if [ -n "$(git status --porcelain dist/index.cjs)" ]; then
-            echo "dist/index.cjs is out of date. Run 'npm run build' and commit the bundle before tagging a release."
-            exit 1
-          fi
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
-            gh release create "${GITHUB_REF_NAME}" --prerelease --generate-notes
-          else
-            gh release create "${GITHUB_REF_NAME}" --generate-notes
-          fi
+
       - name: Update Floating Major Tag (e.g. v1)
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ steps.release.outputs.release_created == 'true' && !contains(steps.release.outputs.tag_name, '-') }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          MAJOR_TAG="${TAG%%.*}"
+          TAG="${{ steps.release.outputs.tag_name }}"
+          MAJOR_TAG="v${{ steps.release.outputs.major }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -f "$MAJOR_TAG" "$TAG"
