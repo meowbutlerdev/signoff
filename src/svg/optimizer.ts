@@ -1,10 +1,53 @@
+const STYLE_OPEN = "<style><![CDATA[";
+const STYLE_CLOSE = "]]></style>";
+
+function stripDelimitedBlocks(
+  input: string,
+  openToken: string,
+  closeToken: string
+): string {
+  let current = input;
+  while (true) {
+    const start = current.indexOf(openToken);
+    if (start === -1) break;
+    const end = current.indexOf(closeToken, start + openToken.length);
+    if (end === -1) break;
+    current = current.slice(0, start) + current.slice(end + closeToken.length);
+  }
+  return current;
+}
+
 function minifyCssBlock(css: string): string {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
+  return stripDelimitedBlocks(css, "/*", "*/")
     .replace(/\s+/g, " ")
     .replace(/\s*([{};])\s*/g, "$1")
     .replace(/;}/g, "}")
     .trim();
+}
+
+function minifyStyleBlocks(svg: string): string {
+  let result = "";
+  let cursor = 0;
+
+  while (cursor < svg.length) {
+    const start = svg.indexOf(STYLE_OPEN, cursor);
+    if (start === -1) {
+      result += svg.slice(cursor);
+      break;
+    }
+    const contentStart = start + STYLE_OPEN.length;
+    const end = svg.indexOf(STYLE_CLOSE, contentStart);
+    if (end === -1) {
+      result += svg.slice(cursor);
+      break;
+    }
+    result += svg.slice(cursor, contentStart);
+    result += minifyCssBlock(svg.slice(contentStart, end));
+    result += STYLE_CLOSE;
+    cursor = end + STYLE_CLOSE.length;
+  }
+
+  return result;
 }
 
 /**
@@ -14,13 +57,9 @@ function minifyCssBlock(css: string): string {
  * text/tspan spacing, and prefers-reduced-motion rules.
  */
 export function optimizeSvg(svg: string): string {
-  const withMinCss = svg.replace(
-    /<style><!\[CDATA\[([\s\S]*?)\]\]><\/style>/g,
-    (_match, css: string) => `<style><![CDATA[${minifyCssBlock(css)}]]></style>`
-  );
+  const withMinCss = minifyStyleBlocks(svg);
 
-  return withMinCss
-    .replace(/<!--[\s\S]*?-->/g, "")
+  return stripDelimitedBlocks(withMinCss, "<!--", "-->")
     .replace(/>\s+</g, "><")
     .replace(/\n\s*/g, "")
     .trim();

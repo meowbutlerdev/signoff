@@ -104,7 +104,10 @@ export function buildReadmePictureBlock(
   imgWidth?: number,
   clickableAuditLogParts?: readonly ClickableAuditLogSliceMeta[]
 ): string {
-  const base = assetBasePath.replace(/\/+$/, "");
+  let base = assetBasePath;
+  while (base.endsWith("/")) {
+    base = base.slice(0, -1);
+  }
   const activeTargets = targets.length > 0 ? targets : ALL_MODULES;
   const width = inferImageWidth(activeTargets, imgWidth);
 

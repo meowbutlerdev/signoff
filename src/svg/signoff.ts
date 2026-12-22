@@ -4,9 +4,34 @@ import { optimizeSvg } from "./optimizer.js";
 import { escapeXml, renderSvgDocument } from "./primitives.js";
 
 function parsePercent(value: string): number | null {
-  const match = value.match(/(\d+(?:\.\d+)?)\s*%/);
-  if (!match) return null;
-  const num = Number.parseFloat(match[1]);
+  const pctIdx = value.indexOf("%");
+  if (pctIdx === -1) return null;
+
+  let end = pctIdx;
+  while (end > 0 && /\s/.test(value[end - 1])) {
+    end--;
+  }
+
+  let start = end;
+  let seenDot = false;
+  let seenDigit = false;
+  while (start > 0) {
+    const ch = value[start - 1];
+    if (ch >= "0" && ch <= "9") {
+      seenDigit = true;
+      start--;
+    } else if (ch === "." && !seenDot && seenDigit) {
+      seenDot = true;
+      start--;
+    } else {
+      break;
+    }
+  }
+
+  if (!seenDigit || start === end) return null;
+  const numStr = value.slice(start, end);
+  if (numStr.startsWith(".")) return null;
+  const num = Number.parseFloat(numStr);
   return Number.isNaN(num) ? null : Math.max(0, Math.min(100, num));
 }
 
