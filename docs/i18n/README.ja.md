@@ -1,20 +1,30 @@
 <div align="center">
 
-# Signoff
+  <h1>Signoff</h1>
+
+  <p>GitHub プロフィール向けにダーク／ライト自動対応のエンジニアリング検証・監査 SVG カードを生成する Zero-Config GitHub Action です。</p>
+
+  <p>
+    <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
+    <a href="#レイアウトとプレビュー">プレビュー</a> ·
+    <a href="#クイックスタート初心者向けガイド">クイックスタート</a> ·
+    <a href="#カスタマイズガイド">カスタマイズ</a> ·
+    <a href="#指標の集計ルール">指標の集計ルール</a> ·
+    <a href="#よくある質問faq">FAQ</a>
+  </p>
+
+  <p>
+    <a href="../../README.md">English</a> ·
+    <a href="./README.ko.md">한국어</a> ·
+    <strong>日本語</strong> ·
+    <a href="./README.zh-CN.md">简体中文</a>
+  </p>
 
 </div>
 
-GitHub プロフィール向けにダーク／ライト自動対応のエンジニアリング検証・監査 SVG カードを生成する Zero-Config GitHub Action です。
+---
 
-<div align="center">
-
-[English](../../README.md) · [한국어](./README.ko.md) · **日本語** · [简体中文](./README.zh-CN.md)
-
-**[ライブプレビュー](https://signoff-playground.meowbutlerdev.workers.dev/)**
-
-[レイアウト](#レイアウトとプレビュー) · [クイックスタート](#クイックスタート初心者向けガイド) · [カスタマイズ](#カスタマイズガイド) · [Action 入力オプション](#action-入力オプション) · [指標の集計ルール](#指標の集計ルール) · [FAQ](#よくある質問faq)
-
-</div>
+## 主な機能
 
 これまでの GitHub プロフィールカードは、草グラフや技術スタックのバッジを並べる用途が主流でした。しかし AI エージェントやバイブコーディングが当たり前になった今、コミット数や技術スタックだけでは実際の開発力を伝えにくくなっています。**Signoff** は GitHub GraphQL API から実際のアクティビティを取得し、自分でレビュー・テスト・CI 検証・リリースまで責任を持って完了（sign-off）した活動を **5 種類のレイアウト**（コンパクト 1 カード 4 種＋4 カードフルダッシュボード）で分かりやすく可視化します。
 
@@ -496,4 +506,8 @@ npm run build            # GitHub Actions 用 dist/index.cjs のバンドル
 npm run build:playground # 静的プレイグラウンド設定ジェネレーターをビルド (playground/dist)
 ```
 
-コントリビューションガイド、行動規範、セキュリティポリシーは [`CONTRIBUTING.md`](../../CONTRIBUTING.md)、[`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md)、[`SECURITY.md`](../../SECURITY.md) をご覧ください。
+## ライセンス
+
+[MIT ライセンス](../../LICENSE)の下で公開されています。
+
+コントリビューションガイド、行動規範、セキュリティポリシーは [CONTRIBUTING.md](../../CONTRIBUTING.md)、[CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md)、[SECURITY.md](../../SECURITY.md) をご覧ください。

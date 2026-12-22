@@ -1,20 +1,30 @@
 <div align="center">
 
-# Signoff
+  <h1>Signoff</h1>
+
+  <p>GitHub 프로필에 다크/라이트 자동 대응 엔지니어링 검증·활동 SVG 카드를 생성해 주는 Zero-Config GitHub Action입니다.</p>
+
+  <p>
+    <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
+    <a href="#레이아웃-및-미리보기">미리보기</a> ·
+    <a href="#빠른-시작-초보자-가이드">빠른 시작</a> ·
+    <a href="#커스터마이징-가이드">사용법</a> ·
+    <a href="#지표-집계-방식">지표 집계 방식</a> ·
+    <a href="#자주-묻는-질문-faq">FAQ</a>
+  </p>
+
+  <p>
+    <a href="../../README.md">English</a> ·
+    <strong>한국어</strong> ·
+    <a href="./README.ja.md">日本語</a> ·
+    <a href="./README.zh-CN.md">简体中文</a>
+  </p>
 
 </div>
 
-GitHub 프로필에 다크/라이트 자동 대응 엔지니어링 검증·활동 SVG 카드를 생성해 주는 Zero-Config GitHub Action입니다.
+---
 
-<div align="center">
-
-[English](../../README.md) · **한국어** · [日本語](./README.ja.md) · [简体中文](./README.zh-CN.md)
-
-**[실시간 미리보기](https://signoff-playground.meowbutlerdev.workers.dev/)**
-
-[레이아웃](#레이아웃-및-미리보기) · [빠른 시작](#빠른-시작-초보자-가이드) · [커스터마이징](#커스터마이징-가이드) · [Action 옵션](#action-입력-옵션) · [지표 집계 방식](#지표-집계-방식) · [FAQ](#자주-묻는-질문-faq)
-
-</div>
+## 주요 기능
 
 기존 GitHub 프로필 카드들은 잔디(기여 그래프)나 기술 스택 배지를 꾸미는 용도에 초점이 맞춰져 있었습니다. 하지만 AI 에이전트와 바이브 코딩이 일상화된 지금, 단순 커밋 수나 기술 스택 나열만으로는 개발자의 실제 역량을 보여주기 어렵습니다. **Signoff**는 GitHub GraphQL API에서 실제 활동 데이터를 읽어, 직접 리뷰·테스트·CI 검증·릴리즈를 거쳐 마무리(sign-off)한 엔지니어링 활동을 **5가지 레이아웃**(컴팩트 1카드 4종 + 4카드 전체 대시보드)의 깔끔한 SVG 카드로 정리해 줍니다.
 
@@ -506,4 +516,8 @@ npm run build            # GitHub Actions용 dist/index.cjs 번들링
 npm run build:playground # 정적 플레이그라운드 설정 생성기 빌드 (playground/dist)
 ```
 
-기여 방법, 행동 강령, 보안 정책은 [`CONTRIBUTING.md`](../../CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md), [`SECURITY.md`](../../SECURITY.md)를 참고해 주세요.
+## 라이선스
+
+[MIT 라이선스](../../LICENSE)로 배포됩니다.
+
+기여 가이드, 행동 강령, 보안 정책은 [CONTRIBUTING.md](../../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md), [SECURITY.md](../../SECURITY.md)를 참고해 주세요.
