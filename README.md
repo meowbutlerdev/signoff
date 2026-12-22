@@ -1,20 +1,30 @@
 <div align="center">
 
-# Signoff
+  <h1>Signoff</h1>
+
+  <p>Zero-config GitHub Action that generates Dark/Light adaptive engineering verification &amp; audit SVGs for your GitHub profile.</p>
+
+  <p>
+    <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
+    <a href="#layouts--previews">Preview</a> ·
+    <a href="#quick-start-beginner-guide">Quick Start</a> ·
+    <a href="#customization-guide">Usage</a> ·
+    <a href="#how-metrics-work">How Metrics Work</a> ·
+    <a href="#faq">FAQ</a>
+  </p>
+
+  <p>
+    <strong>English</strong> ·
+    <a href="./docs/i18n/README.ko.md">한국어</a> ·
+    <a href="./docs/i18n/README.ja.md">日本語</a> ·
+    <a href="./docs/i18n/README.zh-CN.md">简体中文</a>
+  </p>
 
 </div>
 
-Zero-config GitHub Action that generates Dark/Light adaptive engineering verification & audit SVGs for your GitHub profile.
+---
 
-<div align="center">
-
-**English** · [한국어](./docs/i18n/README.ko.md) · [日本語](./docs/i18n/README.ja.md) · [简体中文](./docs/i18n/README.zh-CN.md)
-
-**[Live Preview](https://signoff-playground.meowbutlerdev.workers.dev/)**
-
-[Layouts](#layouts--previews) · [Quick Start](#quick-start-beginner-guide) · [Customization](#customization-guide) · [Action Inputs](#action-inputs) · [How Metrics Work](#how-metrics-work) · [FAQ](#faq)
-
-</div>
+## Features
 
 Most GitHub profile cards were built for an era when commit streaks, contribution graphs, and tech-stack badges told the story. In the era of AI coding agents and vibe coding, raw commit volume alone no longer shows real engineering ownership. **Signoff** pulls live telemetry from the GitHub GraphQL API and highlights what you actually reviewed, tested, verified in CI, and shipped across **5 selectable layouts** (4 compact 1-card presets + a 4-card full dashboard).
 
@@ -506,4 +516,8 @@ npm run build            # Bundle dist/index.cjs for GitHub Actions
 npm run build:playground # Build static playground configurator (playground/dist)
 ```
 
-See [`CONTRIBUTING.md`](./CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md), and [`SECURITY.md`](./SECURITY.md) for contribution guidelines, community standards, and security policies.
+## License
+
+Licensed under the [MIT License](./LICENSE).
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md) for contribution guidelines, community standards, and security policies.

@@ -1,20 +1,30 @@
 <div align="center">
 
-# Signoff
+  <h1>Signoff</h1>
+
+  <p>一款 Zero-Config 的 GitHub Action，为 GitHub 主页自动生成自适应深色／浅色模式的工程验证与审计 SVG 卡片。</p>
+
+  <p>
+    <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
+    <a href="#布局与预览">布局预览</a> ·
+    <a href="#快速上手新手指南">快速上手</a> ·
+    <a href="#自定义指南">自定义指南</a> ·
+    <a href="#指标统计规则">指标统计规则</a> ·
+    <a href="#常见问题faq">常见问题</a>
+  </p>
+
+  <p>
+    <a href="../../README.md">English</a> ·
+    <a href="./README.ko.md">한국어</a> ·
+    <a href="./README.ja.md">日本語</a> ·
+    <strong>简体中文</strong>
+  </p>
 
 </div>
 
-一款 Zero-Config 的 GitHub Action，为 GitHub 主页自动生成自适应深色／浅色模式的工程验证与审计 SVG 卡片。
+---
 
-<div align="center">
-
-[English](../../README.md) · [한국어](./README.ko.md) · [日本語](./README.ja.md) · **简体中文**
-
-**[在线预览](https://signoff-playground.meowbutlerdev.workers.dev/)**
-
-[布局预览](#布局与预览) · [快速上手](#快速上手新手指南) · [自定义指南](#自定义指南) · [Action 输入参数](#action-输入参数) · [指标统计规则](#指标统计规则) · [常见问题](#常见问题faq)
-
-</div>
+## 核心特性
 
 过去的 GitHub 主页卡片大多围绕贡献绿格和技术栈徽章设计。但在 AI 编程 Agent 与 Vibe Coding 普及的今天，仅靠提交数量或技术栈罗列，已经很难体现真实的工程能力。**Signoff** 通过 GitHub GraphQL API 读取真实开发活动，把你亲自评审、测试、通过 CI 验证并发布上线（sign-off）的工作整理成简洁的 SVG 卡片，并提供 **5 种可选布局**（4 种紧凑单卡预设 + 1 套四卡完整仪表盘）。
 
@@ -496,4 +506,8 @@ npm run build            # 打包 GitHub Actions 运行产物 dist/index.cjs
 npm run build:playground # 构建静态 Playground 配置生成器 (playground/dist)
 ```
 
-贡献指南、行为准则与安全策略请参阅 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)、[`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md) 和 [`SECURITY.md`](../../SECURITY.md)。
+## 许可证
+
+基于 [MIT 许可证](../../LICENSE) 开源。
+
+贡献指南、行为准则与安全策略请参阅 [CONTRIBUTING.md](../../CONTRIBUTING.md)、[CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) 和 [SECURITY.md](../../SECURITY.md)。
