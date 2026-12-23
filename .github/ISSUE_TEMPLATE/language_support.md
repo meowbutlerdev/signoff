@@ -2,7 +2,7 @@
 name: Language Support Request
 about: Propose commit classification keywords for a new language
 title: "[lang]: Add lexicon support for <Language>"
-labels: enhancement
+labels: ["enhancement", "triage"]
 ---
 
 ## Target Language

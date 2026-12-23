@@ -10,9 +10,10 @@ Security updates are currently provided for the following versions:
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability, **please do not report it through public GitHub Issues, Pull Requests, or public forums.** Instead, report it privately through the channel below:
+If you discover a security vulnerability, **please do not report it through public GitHub Issues, Pull Requests, or public forums.** Instead, report it privately through one of the channels below:
 
-- **Preferred:** Submit a private report via **GitHub Security Advisories** under the repository's **Security** tab.
+- **Preferred:** Submit a private report via [GitHub Security Advisories](https://github.com/meowbutlerdev/signoff/security/advisories/new)
+- **Email:** `meowbutlerdev@gmail.com`
 
 ### What to Include
 
@@ -29,7 +30,7 @@ To help us investigate and resolve the issue quickly, please include as much of 
 
 Once a vulnerability report is received, we follow this timeline:
 
-1. **Acknowledgment:** We will acknowledge receipt of your report within **72 hours**.
+1. **Acknowledgment:** We will acknowledge receipt of your report within **48 hours (2 business days)**.
 2. **Triage & Assessment:** Within **7 days**, we will confirm whether the issue can be reproduced, assess its severity, and share next steps.
 3. **Fix & Release:** Once confirmed, we will develop a patch and release a security update.
 4. **Coordinated Disclosure:** We follow a coordinated disclosure timeline (typically **90 days**) to give users sufficient time to upgrade before publishing details publicly.
@@ -38,7 +39,7 @@ Once a vulnerability report is received, we follow this timeline:
 ## Scope
 
 ### In Scope
-- Source code in this repository, the bundled GitHub Action (`dist/index.cjs`), and official releases
+- Source code in [meowbutlerdev/signoff](https://github.com/meowbutlerdev/signoff), the bundled GitHub Action (`dist/index.cjs`), and official releases
 - SVG generation and sanitization (XSS/injection), workflow security, and private repository data isolation
 - Official live preview playground (`https://signoff-playground.meowbutlerdev.workers.dev/`)
 

@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_instructions:
+    - path: "src/github/**"
+      instructions: >-
+        Verify privacy isolation: even when include_private_stats is true,
+        private repository names, PR/commit titles, and release tags must never
+        leak into SVGs or logs. Check GraphQL rate-limit guardrails and ensure
+        preserve_on_error fallback leaves existing SVGs intact on API failure.
+    - path: "src/svg/**"
+      instructions: >-
+        Verify all interpolated strings use escapeXml to prevent SVG XSS or
+        malformed XML, root viewBox matches LAYOUT_WIDTHS, accessibility tags
+        (role="img", <title>, <desc>) and prefers-reduced-motion: reduce are
+        present, and both dark and light themes render cleanly.
+    - path: "src/classifier/**"
+      instructions: >-
+        Keep the rule-based classifier deterministic with zero external NLP
+        dependencies. Ensure new lexicon roots in lexicon.ts are paired with
+        appropriate DEFAULT_EXCLUDE_PATTERNS so typo/docs/comment commits do not
+        inflate hardening ratios. Verify ai_api_key is never read from
+        profile.config.yml.
+    - path: "src/config/**"
+      instructions: >-
+        Verify Zod schema validation, default values, and input parsing stay in
+        sync with action.yml, profile.config.schema.json, and README docs. Flag
+        any breaking changes to public input contracts.
+    - path: "tests/**"
+      instructions: >-
+        Check that tests cover edge cases and privacy/fallback invariants
+        directly without mocking core SVG rendering or commit classification
+        logic. Remind contributors to run npm run examples and npm run build
+        when layouts or src/ change.
+chat:
+  auto_reply: true

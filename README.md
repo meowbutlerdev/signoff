@@ -5,19 +5,25 @@
   <p>Zero-config GitHub Action that generates Dark/Light adaptive engineering verification &amp; audit SVGs for your GitHub profile.</p>
 
   <p>
+    <a href="https://github.com/meowbutlerdev/signoff/releases"><img src="https://img.shields.io/github/v/release/meowbutlerdev/signoff?style=flat" alt="Release" /></a>
+    <a href="https://github.com/meowbutlerdev/signoff/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/meowbutlerdev/signoff/ci.yml?style=flat" alt="Build Status" /></a>
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/LICENSE"><img src="https://img.shields.io/github/license/meowbutlerdev/signoff?style=flat" alt="License" /></a>
+  </p>
+
+  <p>
     <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
-    <a href="#layouts--previews">Preview</a> ·
-    <a href="#quick-start-beginner-guide">Quick Start</a> ·
-    <a href="#customization-guide">Usage</a> ·
-    <a href="#how-metrics-work">How Metrics Work</a> ·
-    <a href="#faq">FAQ</a>
+    <a href="https://github.com/meowbutlerdev/signoff#layouts--previews">Preview</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff#quick-start-beginner-guide">Quick Start</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff#customization-guide">Usage</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff#how-metrics-work">How Metrics Work</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff#faq">FAQ</a>
   </p>
 
   <p>
     <strong>English</strong> ·
-    <a href="./docs/i18n/README.ko.md">한국어</a> ·
-    <a href="./docs/i18n/README.ja.md">日本語</a> ·
-    <a href="./docs/i18n/README.zh-CN.md">简体中文</a>
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.ko.md">한국어</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.ja.md">日本語</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.zh-CN.md">简体中文</a>
   </p>
 
 </div>
@@ -54,15 +60,15 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/telemetry-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/telemetry-light.svg" />
-  <img alt="Telemetry Layout (Hybrid)" src="./docs/examples/collaborator/telemetry-dark.svg" width="800" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-light.svg" />
+  <img alt="Telemetry Layout (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-dark.svg" width="800" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/solo/telemetry-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/solo/telemetry-light.svg" />
-  <img alt="Telemetry Layout (Solo, unsigned)" src="./docs/examples/solo/telemetry-dark.svg" width="800" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/telemetry-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/telemetry-light.svg" />
+  <img alt="Telemetry Layout (Solo, unsigned)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/telemetry-dark.svg" width="800" />
 </picture>
 
 </div>
@@ -72,9 +78,9 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/telemetry-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/telemetry-audit-log-light.svg" />
-  <img alt="Telemetry Audit Log" src="./docs/examples/collaborator/telemetry-audit-log-dark.svg" width="800" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-audit-log-light.svg" />
+  <img alt="Telemetry Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-audit-log-dark.svg" width="800" />
 </picture>
 
 </div>
@@ -88,15 +94,15 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/bento-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/bento-light.svg" />
-  <img alt="Bento Layout (Hybrid)" src="./docs/examples/collaborator/bento-dark.svg" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-light.svg" />
+  <img alt="Bento Layout (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-dark.svg" width="840" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/solo/bento-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/solo/bento-light.svg" />
-  <img alt="Bento Layout (Solo, unsigned)" src="./docs/examples/solo/bento-dark.svg" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/bento-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/bento-light.svg" />
+  <img alt="Bento Layout (Solo, unsigned)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/bento-dark.svg" width="840" />
 </picture>
 
 </div>
@@ -106,9 +112,9 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/bento-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/bento-audit-log-light.svg" />
-  <img alt="Bento Audit Log" src="./docs/examples/collaborator/bento-audit-log-dark.svg" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-audit-log-light.svg" />
+  <img alt="Bento Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-audit-log-dark.svg" width="840" />
 </picture>
 
 </div>
@@ -122,15 +128,15 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/passport-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/passport-light.svg" />
-  <img alt="Passport Layout (Hybrid)" src="./docs/examples/collaborator/passport-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-light.svg" />
+  <img alt="Passport Layout (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-dark.svg" width="760" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/solo/passport-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/solo/passport-light.svg" />
-  <img alt="Passport Layout (Solo, unsigned)" src="./docs/examples/solo/passport-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/passport-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/passport-light.svg" />
+  <img alt="Passport Layout (Solo, unsigned)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/passport-dark.svg" width="760" />
 </picture>
 
 </div>
@@ -140,9 +146,9 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/passport-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/passport-audit-log-light.svg" />
-  <img alt="Passport Audit Log" src="./docs/examples/collaborator/passport-audit-log-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-audit-log-light.svg" />
+  <img alt="Passport Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-audit-log-dark.svg" width="760" />
 </picture>
 
 </div>
@@ -156,15 +162,15 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/terminal-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/terminal-light.svg" />
-  <img alt="Terminal Layout (Hybrid)" src="./docs/examples/collaborator/terminal-dark.svg" width="720" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-light.svg" />
+  <img alt="Terminal Layout (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-dark.svg" width="720" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/solo/terminal-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/solo/terminal-light.svg" />
-  <img alt="Terminal Layout (Solo, unsigned)" src="./docs/examples/solo/terminal-dark.svg" width="720" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/terminal-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/terminal-light.svg" />
+  <img alt="Terminal Layout (Solo, unsigned)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/terminal-dark.svg" width="720" />
 </picture>
 
 </div>
@@ -174,9 +180,9 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/terminal-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/terminal-audit-log-light.svg" />
-  <img alt="Terminal Audit Log" src="./docs/examples/collaborator/terminal-audit-log-dark.svg" width="720" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-audit-log-light.svg" />
+  <img alt="Terminal Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-audit-log-dark.svg" width="720" />
 </picture>
 
 </div>
@@ -190,27 +196,27 @@ All 5 layouts share the same data pipeline and customization options (`colors`, 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/hero-light.svg" />
-  <img alt="Full Layout — Hero" src="./docs/examples/collaborator/hero-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/hero-light.svg" />
+  <img alt="Full Layout — Hero" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/hero-dark.svg" width="880" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/ledger-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/ledger-light.svg" />
-  <img alt="Full Layout — Ledger" src="./docs/examples/collaborator/ledger-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/ledger-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/ledger-light.svg" />
+  <img alt="Full Layout — Ledger" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/ledger-dark.svg" width="880" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/audit-log-light.svg" />
-  <img alt="Full Layout — Audit Log" src="./docs/examples/collaborator/audit-log-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/audit-log-light.svg" />
+  <img alt="Full Layout — Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/audit-log-dark.svg" width="880" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/collaborator/signoff-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/collaborator/signoff-light.svg" />
-  <img alt="Full Layout — Sign-off" src="./docs/examples/collaborator/signoff-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/signoff-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/signoff-light.svg" />
+  <img alt="Full Layout — Sign-off" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/signoff-dark.svg" width="880" />
 </picture>
 
 </div>
@@ -296,7 +302,7 @@ Then save the token in your profile repository under **Settings → Secrets and 
 
 ## Customization Guide
 
-Customize Signoff directly in your workflow's `with:` inputs or by adding an optional `profile.config.yml` at the root of your profile repository (see [`profile.config.example.yml`](./profile.config.example.yml) and [`docs/workflows/signoff.example.yml`](./docs/workflows/signoff.example.yml)). Try the **[Live Preview](https://signoff-playground.meowbutlerdev.workers.dev/)** online (or run `npm run dev` locally with your own GitHub token) to preview Dark/Light layouts and copy ready-made workflow & config snippets.
+Customize Signoff directly in your workflow's `with:` inputs or by adding an optional `profile.config.yml` at the root of your profile repository (see [`profile.config.example.yml`](https://github.com/meowbutlerdev/signoff/blob/main/profile.config.example.yml) and [`docs/workflows/signoff.example.yml`](https://github.com/meowbutlerdev/signoff/blob/main/docs/workflows/signoff.example.yml)). Try the **[Live Preview](https://signoff-playground.meowbutlerdev.workers.dev/)** online (or run `npm run dev` locally with your own GitHub token) to preview Dark/Light layouts and copy ready-made workflow & config snippets.
 
 ### Switch layout & append `audit-log`
 ```yaml
@@ -448,9 +454,9 @@ Instead of arbitrary letter grades, the circular seal shows your live verificati
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/examples/stamps-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./docs/examples/stamps-light.svg" />
-  <img alt="Circular Verification Seal States (VERIFIED, PENDING, OFFLINE)" src="./docs/examples/stamps-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/stamps-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/stamps-light.svg" />
+  <img alt="Circular Verification Seal States (VERIFIED, PENDING, OFFLINE)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/stamps-dark.svg" width="760" />
 </picture>
 </div>
 
@@ -518,6 +524,6 @@ npm run build:playground # Build static playground configurator (playground/dist
 
 ## License
 
-Licensed under the [MIT License](./LICENSE).
+Licensed under the [MIT License](https://github.com/meowbutlerdev/signoff/blob/main/LICENSE).
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), and [SECURITY.md](./SECURITY.md) for contribution guidelines, community standards, and security policies.
+See [CONTRIBUTING.md](https://github.com/meowbutlerdev/signoff/blob/main/CONTRIBUTING.md), [CODE_OF_CONDUCT.md](https://github.com/meowbutlerdev/signoff/blob/main/CODE_OF_CONDUCT.md), and [SECURITY.md](https://github.com/meowbutlerdev/signoff/blob/main/SECURITY.md) for contribution guidelines, community standards, and security policies.

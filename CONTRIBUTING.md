@@ -8,7 +8,7 @@ Following these guidelines helps communicate that you respect the time of the ma
 
 ## Code of Conduct
 
-This project and everyone participating in it are governed by our [Code of Conduct](./CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior privately via GitHub Private Vulnerability Reporting under the repository's **Security** tab (see [SECURITY.md](./SECURITY.md) for details).
+This project and everyone participating in it are governed by our [Code of Conduct](https://github.com/meowbutlerdev/signoff/blob/main/CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior to `meowbutlerdev@gmail.com` or privately via [GitHub Security Advisories](https://github.com/meowbutlerdev/signoff/security/advisories/new) (see [SECURITY.md](https://github.com/meowbutlerdev/signoff/blob/main/SECURITY.md) for details).
 
 ## Ways to Contribute
 
@@ -22,29 +22,29 @@ We welcome many forms of contribution—not just code:
 
 ### What Doesn't Belong in the Issue Tracker
 
-Please do **not** use GitHub Issues for general support or usage questions. Instead, use **GitHub Discussions** in this repository.
+Please do **not** use GitHub Issues for general support or usage questions. Instead, use [GitHub Discussions](https://github.com/meowbutlerdev/signoff/discussions).
 
 ## Security Vulnerabilities
 
 **Please do not report security vulnerabilities through public GitHub Issues or Pull Requests.**
 
-If you discover a security issue, follow the private reporting instructions in our [Security Policy](./SECURITY.md).
+If you discover a security issue, follow the private reporting instructions in our [Security Policy](https://github.com/meowbutlerdev/signoff/blob/main/SECURITY.md).
 
 ## Reporting a Bug
 
-Before creating a bug report, please search existing issues to avoid duplicates. When filing a new report, include:
+Before creating a bug report, please search existing issues to avoid duplicates. When filing a new report, use our **Bug Report** issue form and include:
 
-1. **Version:** Which version or tag of Signoff are you using (e.g., `@v1`)?
-2. **Environment:** GitHub Actions runner OS, Node.js version, workflow configuration, and layout preset.
+1. **Version:** Which version or tag of `signoff` are you using (e.g., `@v1` or `v1.2.2`)?
+2. **Environment:** GitHub Actions runner OS, Node.js version, workflow configuration, token type (`GITHUB_TOKEN` / `GH_PAT`), and layout preset.
 3. **Steps to reproduce:** Minimal, clear steps to trigger the issue.
 4. **Expected behavior:** What you expected to happen.
-5. **Actual behavior:** What actually happened (include error messages, workflow logs, or screenshots).
+5. **Actual behavior:** What actually happened (include `[signoff]` workflow logs, error messages, or screenshots).
 
 ## Suggesting an Enhancement
 
 > **Project Philosophy:** Keep Signoff zero-config, privacy-safe by default (never exposing private repository titles or tags), and lightweight with deterministic, zero-dependency commit classification and accessible Dark/Light adaptive SVGs.
 
-When proposing a new feature or enhancement, open an issue describing:
+When proposing a new feature or enhancement, open an issue using our **Feature Request** form describing:
 
 - **The problem or use case:** Why is this change needed?
 - **Proposed solution:** How should it work from a user's perspective?
@@ -72,15 +72,25 @@ For minor changes that do not alter functionality—such as fixing typos, gramma
 
 ## Pull Request Process
 
+### Branching Model
+
+This repository uses a **single-branch (`main`) workflow**:
+
+- `main` is both the latest integration branch and the release branch—it must remain releasable at all times.
+- **`main` is protected:** direct pushes and force pushes are disabled. Every change—including maintainer changes—must be made on a separate short-lived branch cut from `main` and merged via a Pull Request.
+- Use descriptive branch prefixes: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, or `chore/` (e.g., `feat/add-layout-preset`).
+
 ### Step-by-Step Workflow
 
-1. **Fork & Clone** the repository and create a new branch from `main`:
+1. **Fork & Clone** the repository, sync with the latest `main`, and create a dedicated branch off `main`:
    ```bash
+   git checkout main
+   git pull origin main
    git checkout -b feat/short-description
    ```
 2. **Set up & Make your changes** following the project's coding style (use `npm run dev` to preview Dark/Light cards at `http://localhost:4173`):
    ```bash
-   npm install
+   npm ci
    ```
 3. **Write & Run tests** to ensure typecheck, unit/snapshot tests, SVG validation, and production bundles pass:
    ```bash
@@ -91,32 +101,35 @@ For minor changes that do not alter functionality—such as fixing typos, gramma
    npm run build:playground
    ```
    If SVG layouts changed intentionally, regenerate example SVGs with `npm run examples` before running `npm run verify:svgs`.
-4. **Update documentation** (`README.md` and `docs/i18n/README.*.md`) if your change affects Action inputs, defaults, layouts, or metrics.
-5. **Submit a Pull Request** with a clear title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
+4. **Update documentation** ([README.md](https://github.com/meowbutlerdev/signoff/blob/main/README.md), `docs/i18n/README.*.md`, `profile.config.schema.json`, or `skills/signoff/SKILL.md`) if your change affects Action inputs, defaults, layouts, or metrics. Do **not** manually edit version numbers or `CHANGELOG.md`—they are managed automatically by Release Please.
+5. **Submit a Pull Request** targeting `main` using the PR template, with a Conventional Commit title, a summary of what changed and why, and a link to any related issue (e.g., `Closes #123`).
 
 ### PR Checklist
 
 Before requesting a review, please confirm that:
 
+- [ ] Your branch was created from an up-to-date `main` and targets `main`.
 - [ ] Your PR focuses on a single, well-scoped change.
+- [ ] Your PR title / commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 - [ ] No unnecessary build artifacts, debug logs, or unused dependencies are left behind.
 - [ ] `npm run typecheck`, `npm test`, and `npm run verify:svgs` pass locally.
 - [ ] `dist/index.cjs` is rebuilt via `npm run build` (and `npm run build:playground` passes if playground files changed).
-- [ ] User-facing docs (`README.md` and `docs/i18n/README.*.md`) are updated in sync when inputs, defaults, or metrics change.
+- [ ] Relevant documentation ([README.md](https://github.com/meowbutlerdev/signoff/blob/main/README.md), `docs/i18n/README.*.md`, `skills/signoff/SKILL.md`) has been updated (leave `CHANGELOG.md` and version numbers to Release Please).
 
 ### Code Review & Merge Policy
 
-- Maintainers typically review new Pull Requests within **5 business days**.
-- A PR requires approval from **at least 1 maintainer** and passing CI checks before it can be merged.
+- The maintainer typically reviews new Pull Requests within **5 business days**.
+- Because `main` is protected, every PR must pass all required CI status checks (`verify`) and maintainer review before merging (`Required approvals: 0` for single-maintainer workflow).
+- PRs are merged into `main` via **Squash and merge**—ensure the PR title follows Conventional Commits so Release Please generates accurate release notes and SemVer bumps.
 - If feedback is requested and there is no response for **14 days**, we may close the PR as stale (you are always welcome to reopen it when ready).
-- Versioning follows [SemVer](https://semver.org/) and is managed by maintainers during release—no need to bump version numbers in your PR unless asked.
+- Versioning follows [SemVer](https://semver.org/) and both version numbers and `CHANGELOG.md` are managed automatically by Release Please on `main`—do not edit them manually in your PR.
 
 ## Conventions
 
 - **Code Style:** Follow the project's strict TypeScript configuration and run `npm run typecheck` before committing.
-- **Commit Messages:** We follow [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat: add layout preset`, `fix: handle empty commit rollup`, `docs: clarify setup steps`).
-- **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](./LICENSE).
+- **Commit Messages:** We follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `perf:`, `docs:`, `refactor:`, `test:`, `chore:`, etc.—use `!` or `BREAKING CHANGE:` for breaking changes).
+- **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](https://github.com/meowbutlerdev/signoff/blob/main/LICENSE).
 
 ## Community
 
-Have questions or want to discuss ideas with other contributors? Join us in **GitHub Discussions** in this repository.
+Have questions or want to discuss ideas with other contributors? Join us in [GitHub Discussions](https://github.com/meowbutlerdev/signoff/discussions).
