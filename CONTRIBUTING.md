@@ -109,12 +109,16 @@ Before requesting a review, please confirm that:
 - Maintainers typically review new Pull Requests within **5 business days**.
 - A PR requires approval from **at least 1 maintainer** and passing CI checks before it can be merged.
 - If feedback is requested and there is no response for **14 days**, we may close the PR as stale (you are always welcome to reopen it when ready).
-- Versioning follows [SemVer](https://semver.org/) and is managed by maintainers during release—no need to bump version numbers in your PR unless asked.
+- Versioning follows [SemVer](https://semver.org/) and is managed automatically via Release Please—do not manually bump version numbers or edit `CHANGELOG.md` in your PR.
+
+## Commits & Releases
+
+- Follow [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles (`feat:`, `fix:`, `perf:`, `deprecated:`, `removed:`, `security:`, `docs:`, `chore:`, etc.).
+- Package version numbers (`package.json`, `package-lock.json`, `.release-please-manifest.json`) and `CHANGELOG.md` are managed automatically by Release Please—do not edit them manually.
 
 ## Conventions
 
 - **Code Style:** Follow the project's strict TypeScript configuration and run `npm run typecheck` before committing.
-- **Commit Messages:** We follow [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat: add layout preset`, `fix: handle empty commit rollup`, `docs: clarify setup steps`).
 - **Legal:** By submitting a contribution, you agree that your work will be licensed under the project's [MIT License](./LICENSE).
 
 ## Community
