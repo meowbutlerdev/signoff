@@ -5,18 +5,24 @@
   <p>一款 Zero-Config 的 GitHub Action，为 GitHub 主页自动生成自适应深色／浅色模式的工程验证与审计 SVG 卡片。</p>
 
   <p>
-    <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
-    <a href="#布局与预览">布局预览</a> ·
-    <a href="#快速上手新手指南">快速上手</a> ·
-    <a href="#自定义指南">自定义指南</a> ·
-    <a href="#指标统计规则">指标统计规则</a> ·
-    <a href="#常见问题faq">常见问题</a>
+    <a href="https://github.com/meowbutlerdev/signoff/releases"><img src="https://img.shields.io/github/v/release/meowbutlerdev/signoff?style=flat" alt="Release" /></a>
+    <a href="https://github.com/meowbutlerdev/signoff/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/meowbutlerdev/signoff/ci.yml?style=flat" alt="Build Status" /></a>
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/LICENSE"><img src="https://img.shields.io/github/license/meowbutlerdev/signoff?style=flat" alt="License" /></a>
   </p>
 
   <p>
-    <a href="../../README.md">English</a> ·
-    <a href="./README.ko.md">한국어</a> ·
-    <a href="./README.ja.md">日本語</a> ·
+    <a href="https://signoff-playground.meowbutlerdev.workers.dev/"><strong>Playground ↗</strong></a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.zh-CN.md#布局与预览">布局预览</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.zh-CN.md#快速上手新手指南">快速上手</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.zh-CN.md#自定义指南">自定义指南</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.zh-CN.md#指标统计规则">指标统计规则</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.zh-CN.md#常见问题faq">常见问题</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/README.md">English</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.ko.md">한국어</a> ·
+    <a href="https://github.com/meowbutlerdev/signoff/blob/main/docs/i18n/README.ja.md">日本語</a> ·
     <strong>简体中文</strong>
   </p>
 
@@ -54,15 +60,15 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/telemetry-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/telemetry-light.svg" />
-  <img alt="Telemetry 布局 (Hybrid)" src="../examples/collaborator/telemetry-dark.svg" width="800" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-light.svg" />
+  <img alt="Telemetry 布局 (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-dark.svg" width="800" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/solo/telemetry-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/solo/telemetry-light.svg" />
-  <img alt="Telemetry 布局 (Solo · 未签名)" src="../examples/solo/telemetry-dark.svg" width="800" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/telemetry-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/telemetry-light.svg" />
+  <img alt="Telemetry 布局 (Solo · 未签名)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/telemetry-dark.svg" width="800" />
 </picture>
 
 </div>
@@ -72,9 +78,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/telemetry-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/telemetry-audit-log-light.svg" />
-  <img alt="Telemetry Audit Log" src="../examples/collaborator/telemetry-audit-log-dark.svg" width="800" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-audit-log-light.svg" />
+  <img alt="Telemetry Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/telemetry-audit-log-dark.svg" width="800" />
 </picture>
 
 </div>
@@ -88,15 +94,15 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/bento-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/bento-light.svg" />
-  <img alt="Bento 布局 (Hybrid)" src="../examples/collaborator/bento-dark.svg" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-light.svg" />
+  <img alt="Bento 布局 (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-dark.svg" width="840" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/solo/bento-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/solo/bento-light.svg" />
-  <img alt="Bento 布局 (Solo · 未签名)" src="../examples/solo/bento-dark.svg" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/bento-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/bento-light.svg" />
+  <img alt="Bento 布局 (Solo · 未签名)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/bento-dark.svg" width="840" />
 </picture>
 
 </div>
@@ -106,9 +112,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/bento-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/bento-audit-log-light.svg" />
-  <img alt="Bento Audit Log" src="../examples/collaborator/bento-audit-log-dark.svg" width="840" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-audit-log-light.svg" />
+  <img alt="Bento Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/bento-audit-log-dark.svg" width="840" />
 </picture>
 
 </div>
@@ -122,15 +128,15 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/passport-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/passport-light.svg" />
-  <img alt="Passport 布局 (Hybrid)" src="../examples/collaborator/passport-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-light.svg" />
+  <img alt="Passport 布局 (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-dark.svg" width="760" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/solo/passport-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/solo/passport-light.svg" />
-  <img alt="Passport 布局 (Solo · 未签名)" src="../examples/solo/passport-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/passport-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/passport-light.svg" />
+  <img alt="Passport 布局 (Solo · 未签名)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/passport-dark.svg" width="760" />
 </picture>
 
 </div>
@@ -140,9 +146,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/passport-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/passport-audit-log-light.svg" />
-  <img alt="Passport Audit Log" src="../examples/collaborator/passport-audit-log-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-audit-log-light.svg" />
+  <img alt="Passport Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/passport-audit-log-dark.svg" width="760" />
 </picture>
 
 </div>
@@ -156,15 +162,15 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/terminal-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/terminal-light.svg" />
-  <img alt="Terminal 布局 (Hybrid)" src="../examples/collaborator/terminal-dark.svg" width="720" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-light.svg" />
+  <img alt="Terminal 布局 (Hybrid)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-dark.svg" width="720" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/solo/terminal-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/solo/terminal-light.svg" />
-  <img alt="Terminal 布局 (Solo · 未签名)" src="../examples/solo/terminal-dark.svg" width="720" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/terminal-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/terminal-light.svg" />
+  <img alt="Terminal 布局 (Solo · 未签名)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/solo/terminal-dark.svg" width="720" />
 </picture>
 
 </div>
@@ -174,9 +180,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/terminal-audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/terminal-audit-log-light.svg" />
-  <img alt="Terminal Audit Log" src="../examples/collaborator/terminal-audit-log-dark.svg" width="720" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-audit-log-light.svg" />
+  <img alt="Terminal Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/terminal-audit-log-dark.svg" width="720" />
 </picture>
 
 </div>
@@ -190,27 +196,27 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/hero-light.svg" />
-  <img alt="Full 布局 — Hero" src="../examples/collaborator/hero-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/hero-light.svg" />
+  <img alt="Full 布局 — Hero" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/hero-dark.svg" width="880" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/ledger-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/ledger-light.svg" />
-  <img alt="Full 布局 — Ledger" src="../examples/collaborator/ledger-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/ledger-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/ledger-light.svg" />
+  <img alt="Full 布局 — Ledger" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/ledger-dark.svg" width="880" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/audit-log-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/audit-log-light.svg" />
-  <img alt="Full 布局 — Audit Log" src="../examples/collaborator/audit-log-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/audit-log-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/audit-log-light.svg" />
+  <img alt="Full 布局 — Audit Log" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/audit-log-dark.svg" width="880" />
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/collaborator/signoff-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/collaborator/signoff-light.svg" />
-  <img alt="Full 布局 — Sign-off" src="../examples/collaborator/signoff-dark.svg" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/signoff-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/signoff-light.svg" />
+  <img alt="Full 布局 — Sign-off" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/collaborator/signoff-dark.svg" width="880" />
 </picture>
 
 </div>
@@ -296,7 +302,7 @@ jobs:
 
 ## 自定义指南
 
-你可以直接在工作流的 `with:` 参数中调整常用选项，或在主页仓库根目录创建可选的 `profile.config.yml` 进行精细定制（完整示例见 [`profile.config.example.yml`](../../profile.config.example.yml) 与 [`docs/workflows/signoff.example.yml`](../workflows/signoff.example.yml)）。也可以直接打开 **[在线预览](https://signoff-playground.meowbutlerdev.workers.dev/)** 查看深色／浅色效果并复制生成的工作流与配置片段，或在本地运行 `npm run dev` 使用自己的 GitHub 数据实时预览。
+你可以直接在工作流的 `with:` 参数中调整常用选项，或在主页仓库根目录创建可选的 `profile.config.yml` 进行精细定制（完整示例见 [`profile.config.example.yml`](https://github.com/meowbutlerdev/signoff/blob/main/profile.config.example.yml) 与 [`docs/workflows/signoff.example.yml`](https://github.com/meowbutlerdev/signoff/blob/main/docs/workflows/signoff.example.yml)）。也可以直接打开 **[在线预览](https://signoff-playground.meowbutlerdev.workers.dev/)** 查看深色／浅色效果并复制生成的工作流与配置片段，或在本地运行 `npm run dev` 使用自己的 GitHub 数据实时预览。
 
 ### 切换布局并附加 `audit-log`
 ```yaml
@@ -438,9 +444,9 @@ Signoff 不预设默认服务商。请将服务商 API 密钥保存为仓库 Sec
 
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../examples/stamps-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="../examples/stamps-light.svg" />
-  <img alt="圆形验证印章状态 (VERIFIED, PENDING, OFFLINE)" src="../examples/stamps-dark.svg" width="760" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/stamps-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/stamps-light.svg" />
+  <img alt="圆形验证印章状态 (VERIFIED, PENDING, OFFLINE)" src="https://raw.githubusercontent.com/meowbutlerdev/signoff/main/docs/examples/stamps-dark.svg" width="760" />
 </picture>
 </div>
 
@@ -508,6 +514,6 @@ npm run build:playground # 构建静态 Playground 配置生成器 (playground/d
 
 ## 许可证
 
-基于 [MIT 许可证](../../LICENSE) 开源。
+基于 [MIT 许可证](https://github.com/meowbutlerdev/signoff/blob/main/LICENSE) 开源。
 
-贡献指南、行为准则与安全策略请参阅 [CONTRIBUTING.md](../../CONTRIBUTING.md)、[CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) 和 [SECURITY.md](../../SECURITY.md)。
+贡献指南、行为准则与安全策略请参阅 [CONTRIBUTING.md](https://github.com/meowbutlerdev/signoff/blob/main/CONTRIBUTING.md)、[CODE_OF_CONDUCT.md](https://github.com/meowbutlerdev/signoff/blob/main/CODE_OF_CONDUCT.md) 和 [SECURITY.md](https://github.com/meowbutlerdev/signoff/blob/main/SECURITY.md)。
