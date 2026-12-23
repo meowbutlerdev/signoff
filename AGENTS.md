@@ -21,7 +21,7 @@ Run these commands to verify changes before finishing any task:
 - **Committed Production Bundle:** GitHub Actions executes `dist/index.cjs` directly (`action.yml`). CI fails if `dist/index.cjs` is out of sync with `src/`—always run `npm run build` and commit `dist/index.cjs` when `src/` changes.
 - **Privacy & Fallback Safety:** Never leak private repository names, titles, or tags into SVGs or logs. When `preserve_on_error` is enabled and API fallback triggers, preserve existing SVGs untouched.
 - **Zero-Dependency Classifier:** Keep `src/classifier/lexicon.ts` deterministic and free of external NLP dependencies; pair positive hardening roots with typo/docs/comment exclusions.
-- **Commits & Docs:** Follow Conventional Commits (e.g., `feat:`, `fix:`, `docs:`). Branch off `main`. Keep `README.md`, `docs/i18n/README.*.md`, `action.yml`, and `profile.config.schema.json` synchronized when inputs, layouts, or metrics change.
+- **Commits & Releases:** Follow Conventional Commits (`feat:`, `fix:`, `perf:`, `deprecated:`, `removed:`, `security:`, `docs:`, etc.). Branch off `main`. Package versions (`package.json`, `package-lock.json`, `.release-please-manifest.json`) and `CHANGELOG.md` are managed automatically by Release Please—never edit them manually. Keep `README.md`, `docs/i18n/README.*.md`, `action.yml`, and `profile.config.schema.json` synchronized when inputs, layouts, or metrics change.
 
 ## Boundaries
 - **Always:**
@@ -35,7 +35,7 @@ Run these commands to verify changes before finishing any task:
   - Deleting files, changing `playground/` Wrangler deployment config, or altering privacy/fallback defaults.
 - **Never:**
   - Commit secrets, GitHub tokens, `.env` files, or `node_modules/`.
-  - Hand-edit `dist/index.cjs` or `playground/dist/` (always generate via build scripts).
+  - Hand-edit `dist/index.cjs`, `playground/dist/`, package versions, or `CHANGELOG.md` (always managed by build scripts or Release Please).
   - Bypass failing tests, snapshots (`tests/__snapshots__/`), or strict TypeScript errors (`@ts-ignore`, `any` casts).
 
 ## Further Context
