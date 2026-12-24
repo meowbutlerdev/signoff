@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit && tsc -p playground/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:smoke": "node scripts/smoke-test-bundle.mjs",
     "dev": "tsx scripts/dev-playground.ts",
     "generate": "tsx src/index.ts",
     "examples": "tsx scripts/generate-examples.ts",
