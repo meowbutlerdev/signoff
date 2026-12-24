@@ -41,6 +41,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Smoke test dist/index.cjs
+        run: npm run test:smoke
+
       - name: Build playground
         run: npm run build:playground
 
