@@ -773,4 +773,149 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
       analyzeProfile(offlineRaw, makeBaseConfig({ username: offlineRaw.username })).stampState
     ).toBe("offline");
   });
+
+  it("deduplicates merged PRs against their squash, merge, and rebase commits without dropping releases", () => {
+    const gh = (p: string) => ["https:", "", "github.com", p].join("/");
+    const raw = getPreviewRawData("collaborator");
+    raw.collaboratorLogs = [
+      {
+        hash: "71e788d",
+        badge: "HARDEN",
+        title: "ci: add runtime smoke test for dist/index.cjs bundle",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/pull/12"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T12:20:00Z",
+      },
+      {
+        hash: "aaa1111",
+        badge: "FIX",
+        title: "fix: guard null webhook payload",
+        date: "2026-12",
+        repo: "localkpay",
+        url: gh("test-dev/localkpay/pull/9"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T11:00:00Z",
+      },
+      {
+        hash: "bbb2222",
+        badge: "REFACTOR",
+        title: "refactor: extract shared parser",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/pull/4"),
+        branchIndex: 2,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T10:00:00Z",
+      },
+    ];
+    raw.soloLogs = [
+      // Squash-merge commit (same SHA + (#12) suffix, even with slightly newer timestamp)
+      {
+        hash: "71e788d",
+        badge: "HARDEN",
+        title: "ci: add runtime smoke test for dist/index.cjs bundle (#12)",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/commit/71e788d"),
+        branchIndex: 2,
+        source: "commit",
+        verificationStatus: "CI PASSED",
+        verificationTag: "CI PASSED",
+        sortKey: "2026-12-24T12:20:01Z",
+      },
+      // Standard merge commit referencing PR #9
+      {
+        hash: "ccc3333",
+        badge: "FIX",
+        title: "Merge pull request #9 from test-dev/fix-webhook",
+        date: "2026-12",
+        repo: "localkpay",
+        url: gh("test-dev/localkpay/commit/ccc3333"),
+        branchIndex: 1,
+        source: "commit",
+        verificationStatus: "CI PASSED",
+        verificationTag: "CI PASSED",
+        sortKey: "2026-12-24T11:00:00Z",
+      },
+      // Rebase commit with different SHA but identical normalized title
+      {
+        hash: "ddd4444",
+        badge: "REFACTOR",
+        title: "refactor: extract shared parser",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/commit/ddd4444"),
+        branchIndex: 2,
+        source: "commit",
+        verificationStatus: "SIGNED",
+        verificationTag: "SIGNED",
+        sortKey: "2026-12-24T09:59:00Z",
+      },
+      // Standalone commit in same repo (must be kept)
+      {
+        hash: "eee5555",
+        badge: "FIX",
+        title: "fix(portone): timeToPay ISO-8601 validation",
+        date: "2026-12",
+        repo: "localkpay",
+        url: gh("test-dev/localkpay/commit/eee5555"),
+        branchIndex: 1,
+        source: "commit",
+        verificationStatus: "CI PASSED",
+        verificationTag: "CI PASSED",
+        sortKey: "2026-12-24T09:00:00Z",
+      },
+      // Release tagged on the exact same SHA as PR #12 (must NOT be dropped)
+      {
+        hash: "71e788d",
+        badge: "RELEASE",
+        title: "v1.2.3",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/releases/tag/v1.2.3"),
+        branchIndex: 0,
+        source: "release",
+        verificationStatus: "SIGNED",
+        verificationTag: "SIGNED",
+        sortKey: "2026-12-24T12:25:00Z",
+      },
+    ];
+
+    const profile = analyzeProfile(
+      raw,
+      makeBaseConfig({ username: raw.username, auditLogLimit: 10 })
+    );
+
+    expect(profile.auditLogs.map((l) => `${l.source}:${l.repo}:${l.title}`)).toEqual([
+      "release:signoff:v1.2.3",
+      "pr:signoff:ci: add runtime smoke test for dist/index.cjs bundle",
+      "pr:localkpay:fix: guard null webhook payload",
+      "pr:taut:refactor: extract shared parser",
+      "commit:localkpay:fix(portone): timeToPay ISO-8601 validation",
+    ]);
+
+    // When audit_log_sources excludes 'pr', the commit entries remain available
+    const commitsOnly = analyzeProfile(
+      raw,
+      makeBaseConfig({
+        username: raw.username,
+        auditLogLimit: 10,
+        auditLogSources: ["commit"],
+      })
+    );
+    expect(commitsOnly.auditLogs).toHaveLength(4);
+    expect(commitsOnly.auditLogs[0].title).toBe(
+      "ci: add runtime smoke test for dist/index.cjs bundle (#12)"
+    );
+  });
 });
