@@ -387,6 +387,15 @@ function extractPrNumberFromCommitTitle(title: string): string | null {
   return null;
 }
 
+const TITLE_MATCH_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
+const TITLE_MATCH_FORWARD_SKEW_MS = 5 * 60 * 1000;
+
+function parseSortTimestampMs(sortKey?: string): number | null {
+  if (!sortKey || !sortKey.includes("T")) return null;
+  const ms = Date.parse(sortKey);
+  return Number.isNaN(ms) ? null : ms;
+}
+
 function buildUnifiedAuditLogs(
   raw: RawGitHubData,
   config: ProfileConfig
@@ -420,7 +429,7 @@ function buildUnifiedAuditLogs(
   // commits are deduplicated in favor of the PR entry without affecting releases or reviews.
   const prHashesByRepo = new Set<string>();
   const prNumbersByRepo = new Set<string>();
-  const prTitlesByRepo = new Set<string>();
+  const prMergedAtByRepoTitle = new Map<string, number[]>();
   for (const item of autoMerged) {
     if (inferSource(item) !== "pr") continue;
     const repoKey = item.repo.toLowerCase();
@@ -432,8 +441,15 @@ function buildUnifiedAuditLogs(
       prNumbersByRepo.add(`${repoKey}::#${prNum}`);
     }
     const normTitle = normalizeAuditTitle(item.title);
-    if (normTitle) {
-      prTitlesByRepo.add(`${repoKey}::${normTitle}`);
+    const prTs = parseSortTimestampMs(item.sortKey);
+    if (normTitle && prTs !== null) {
+      const titleKey = `${repoKey}::${normTitle}`;
+      const existing = prMergedAtByRepoTitle.get(titleKey);
+      if (existing) {
+        existing.push(prTs);
+      } else {
+        prMergedAtByRepoTitle.set(titleKey, [prTs]);
+      }
     }
   }
 
@@ -459,8 +475,20 @@ function buildUnifiedAuditLogs(
       const matchesPrNumber =
         commitPrNum !== null && prNumbersByRepo.has(`${repoKey}::#${commitPrNum}`);
       const normTitle = normalizeAuditTitle(item.title);
-      const matchesPrTitle =
-        Boolean(normTitle) && prTitlesByRepo.has(`${repoKey}::${normTitle}`);
+      const commitTs = parseSortTimestampMs(item.sortKey);
+      const matchingPrTimestamps =
+        normTitle && commitTs !== null
+          ? prMergedAtByRepoTitle.get(`${repoKey}::${normTitle}`)
+          : undefined;
+      const matchesPrTitle = Boolean(
+        matchingPrTimestamps &&
+          commitTs !== null &&
+          matchingPrTimestamps.some(
+            (prTs) =>
+              commitTs <= prTs + TITLE_MATCH_FORWARD_SKEW_MS &&
+              prTs - commitTs <= TITLE_MATCH_LOOKBACK_MS
+          )
+      );
 
       if (matchesPrHash || matchesPrNumber || matchesPrTitle) {
         continue;

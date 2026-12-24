@@ -889,6 +889,20 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
         verificationTag: "SIGNED",
         sortKey: "2026-12-24T12:25:00Z",
       },
+      // Newer standalone commit reusing an older merged PR's headline (different hash, no #N -> must be kept)
+      {
+        hash: "fff6666",
+        badge: "REFACTOR",
+        title: "refactor: extract shared parser",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/commit/fff6666"),
+        branchIndex: 2,
+        source: "commit",
+        verificationStatus: "CI PASSED",
+        verificationTag: "CI PASSED",
+        sortKey: "2026-12-25T10:00:00Z",
+      },
     ];
 
     const profile = analyzeProfile(
@@ -897,6 +911,7 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
     );
 
     expect(profile.auditLogs.map((l) => `${l.source}:${l.repo}:${l.title}`)).toEqual([
+      "commit:taut:refactor: extract shared parser",
       "release:signoff:v1.2.3",
       "pr:signoff:ci: add runtime smoke test for dist/index.cjs bundle",
       "pr:localkpay:fix: guard null webhook payload",
@@ -913,8 +928,9 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
         auditLogSources: ["commit"],
       })
     );
-    expect(commitsOnly.auditLogs).toHaveLength(4);
-    expect(commitsOnly.auditLogs[0].title).toBe(
+    expect(commitsOnly.auditLogs).toHaveLength(5);
+    expect(commitsOnly.auditLogs[0].title).toBe("refactor: extract shared parser");
+    expect(commitsOnly.auditLogs[1].title).toBe(
       "ci: add runtime smoke test for dist/index.cjs bundle (#12)"
     );
   });
