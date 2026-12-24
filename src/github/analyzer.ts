@@ -365,6 +365,37 @@ function applyVerificationTag(
   };
 }
 
+function normalizeAuditTitle(title: string): string {
+  return title
+    .replace(/\s+\(#\d+\)\s*$/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function extractPrNumberFromUrl(url?: string): string | null {
+  if (!url) return null;
+  const match = /\/pull\/(\d+)(?:[/?#]|$)/.exec(url);
+  return match ? match[1] : null;
+}
+
+function extractPrNumberFromCommitTitle(title: string): string | null {
+  const suffixMatch = /\(#(\d+)\)\s*$/.exec(title);
+  if (suffixMatch) return suffixMatch[1];
+  const mergeMatch = /^Merge pull request #(\d+)\b/i.exec(title.trim());
+  if (mergeMatch) return mergeMatch[1];
+  return null;
+}
+
+const TITLE_MATCH_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
+const TITLE_MATCH_FORWARD_SKEW_MS = 5 * 60 * 1000;
+
+function parseSortTimestampMs(sortKey?: string): number | null {
+  if (!sortKey || !sortKey.includes("T")) return null;
+  const ms = Date.parse(sortKey);
+  return Number.isNaN(ms) ? null : ms;
+}
+
 function buildUnifiedAuditLogs(
   raw: RawGitHubData,
   config: ProfileConfig
@@ -394,6 +425,34 @@ function buildUnifiedAuditLogs(
     .filter((item) => allowedSources.has(inferSource(item)))
     .sort((a, b) => (b.sortKey ?? b.date).localeCompare(a.sortKey ?? a.date));
 
+  // Pre-index merged PR entries per repo so corresponding squash/merge/rebase
+  // commits are deduplicated in favor of the PR entry without affecting releases or reviews.
+  const prHashesByRepo = new Set<string>();
+  const prNumbersByRepo = new Set<string>();
+  const prMergedAtByRepoTitle = new Map<string, number[]>();
+  for (const item of autoMerged) {
+    if (inferSource(item) !== "pr") continue;
+    const repoKey = item.repo.toLowerCase();
+    if (item.hash) {
+      prHashesByRepo.add(`${repoKey}::${item.hash.toLowerCase()}`);
+    }
+    const prNum = extractPrNumberFromUrl(item.url);
+    if (prNum) {
+      prNumbersByRepo.add(`${repoKey}::#${prNum}`);
+    }
+    const normTitle = normalizeAuditTitle(item.title);
+    const prTs = parseSortTimestampMs(item.sortKey);
+    if (normTitle && prTs !== null) {
+      const titleKey = `${repoKey}::${normTitle}`;
+      const existing = prMergedAtByRepoTitle.get(titleKey);
+      if (existing) {
+        existing.push(prTs);
+      } else {
+        prMergedAtByRepoTitle.set(titleKey, [prTs]);
+      }
+    }
+  }
+
   const combined: AuditLogItem[] = [...manualLogs];
   const seen = new Set(combined.map((l) => `${l.hash}-${l.title}`));
   const remainingSlots = Math.max(0, limit - combined.length);
@@ -406,6 +465,36 @@ function buildUnifiedAuditLogs(
   for (const item of autoMerged) {
     const key = `${item.hash}-${item.title}`;
     if (seen.has(key)) continue;
+
+    if (inferSource(item) === "commit") {
+      const repoKey = item.repo.toLowerCase();
+      const matchesPrHash =
+        Boolean(item.hash) &&
+        prHashesByRepo.has(`${repoKey}::${item.hash.toLowerCase()}`);
+      const commitPrNum = extractPrNumberFromCommitTitle(item.title);
+      const matchesPrNumber =
+        commitPrNum !== null && prNumbersByRepo.has(`${repoKey}::#${commitPrNum}`);
+      const normTitle = normalizeAuditTitle(item.title);
+      const commitTs = parseSortTimestampMs(item.sortKey);
+      const matchingPrTimestamps =
+        normTitle && commitTs !== null
+          ? prMergedAtByRepoTitle.get(`${repoKey}::${normTitle}`)
+          : undefined;
+      const matchesPrTitle = Boolean(
+        matchingPrTimestamps &&
+          commitTs !== null &&
+          matchingPrTimestamps.some(
+            (prTs) =>
+              commitTs <= prTs + TITLE_MATCH_FORWARD_SKEW_MS &&
+              prTs - commitTs <= TITLE_MATCH_LOOKBACK_MS
+          )
+      );
+
+      if (matchesPrHash || matchesPrNumber || matchesPrTitle) {
+        continue;
+      }
+    }
+
     seen.add(key);
     uniqueAuto.push(item);
   }
