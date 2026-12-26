@@ -1,58 +1,32 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    ":semanticCommits",
-    ":dependencyDashboard"
-  ],
+  "extends": ["config:recommended", ":semanticCommits", ":dependencyDashboard"],
   "timezone": "Asia/Seoul",
-  "schedule": [
-    "before 6am on Monday"
-  ],
-  "labels": [
-    "dependencies"
-  ],
+  "schedule": ["before 6am on Monday"],
+  "labels": ["dependencies"],
   "prConcurrentLimit": 3,
   "minimumReleaseAge": "3 days",
   "platformAutomerge": true,
   "packageRules": [
     {
       "description": "Group non-major GitHub Actions updates and automerge when CI passes",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "pin",
-        "digest"
-      ],
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "groupName": "GitHub Actions (non-major)",
       "automerge": true
     },
     {
       "description": "Group non-major devDependencies and automerge when CI passes",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "devDependencies"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
       "groupName": "npm devDependencies (non-major)",
       "automerge": true
     },
     {
       "description": "Do not automerge runtime dependencies because dist/index.cjs must be rebuilt",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "dependencies"
-      ],
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
       "automerge": false
     }
   ]

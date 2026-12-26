@@ -29,8 +29,7 @@ export interface ClassificationResult {
     | "none";
 }
 
-const ISSUE_CLOSING_REGEX =
-  /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#\d+\b/i;
+const ISSUE_CLOSING_REGEX = /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#\d+\b/i;
 
 function containsAnyKeyword(textLower: string, keywords: string[]): boolean {
   for (const raw of keywords) {
@@ -95,7 +94,10 @@ export function classifyEngineeringWork(
     }
   }
   for (const entry of GITMOJI_TO_BADGE) {
-    if (entry.badge === "SECURITY" && entry.emojis.some((e) => title.includes(e))) {
+    if (
+      entry.badge === "SECURITY" &&
+      entry.emojis.some((e) => title.includes(e))
+    ) {
       return { isHardening: true, badge: "SECURITY", matchedBy: "gitmoji" };
     }
   }

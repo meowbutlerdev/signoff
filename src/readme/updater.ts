@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   ALL_MODULES,
-  LAYOUT_WIDTHS,
   type CompactLayoutKey,
+  LAYOUT_WIDTHS,
   type LookbackMonths,
   type RenderTargetKey,
 } from "../types.js";
@@ -55,9 +55,7 @@ function formatPeriodCaption(meta: AuditPeriodMeta): string {
     meta.lookbackMonths === "all"
       ? "All time"
       : `${meta.lookbackMonths} ${meta.lookbackMonths === 1 ? "month" : "months"}`;
-  const scope = meta.includePrivateStats
-    ? "Public + Private stats"
-    : "Public";
+  const scope = meta.includePrivateStats ? "Public + Private stats" : "Public";
   return `<sub>Audited period: ${meta.periodStart} – ${meta.periodEnd} (${windowLabel}) · Scope: ${scope}</sub>`;
 }
 
@@ -118,7 +116,11 @@ export function buildReadmePictureBlock(
         clickableAuditLogParts &&
         clickableAuditLogParts.length > 0
       ) {
-        return renderClickableAuditLogStack(base, clickableAuditLogParts, width);
+        return renderClickableAuditLogStack(
+          base,
+          clickableAuditLogParts,
+          width
+        );
       }
       const alt = TARGET_ALT[key];
       return [

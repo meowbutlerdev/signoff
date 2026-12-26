@@ -13,8 +13,8 @@ Run these commands to verify changes before finishing any task:
 - **Install:** `npm ci` (or `npm install`)
 - **Dev:** `npm run dev` (local Dark/Light SVG playground at `http://localhost:4173`)
 - **Test:** `npm test` (single file: `npx vitest run tests/render.test.ts`; watch: `npm run test:watch`; bundle smoke test: `npm run test:smoke`)
-- **Lint & Format:** None configured; enforce strict TypeScript via `npm run typecheck`.
-- **Typecheck / Build:** `npm run typecheck && npm run build && npm run test:smoke && npm run build:playground && npm run verify:svgs` (regenerate examples when SVG layouts change intentionally: `npm run examples`)
+- **Lint & Format:** `npm run lint` (`biome check .`; auto-fix: `npm run lint:fix`; format only: `npm run format`)
+- **Typecheck / Build:** `npm run lint && npm run typecheck && npm run build && npm run test:smoke && npm run build:playground && npm run verify:svgs` (regenerate examples when SVG layouts change intentionally: `npm run examples`)
 
 ## Architecture & Conventions
 - **Pipeline Flow:** `src/config/` → `src/github/` (`queries.ts`, `fetcher.ts`, `stages.ts`, `analyzer.ts`, `guardrails.ts`, `fallback.ts`) + `src/classifier/` → `src/svg/` (`primitives.ts`, layout renderers) + `src/theme/tokens.ts` → `src/readme/updater.ts` → `src/git/committer.ts`.

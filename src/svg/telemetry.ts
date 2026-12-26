@@ -1,8 +1,8 @@
 import { getAccentColor, getTheme } from "../theme/tokens.js";
 import {
-  LAYOUT_WIDTHS,
   type AnalyzedProfile,
   type KpiAccentKey,
+  LAYOUT_WIDTHS,
   type ThemeMode,
 } from "../types.js";
 import { optimizeSvg } from "./optimizer.js";
@@ -46,7 +46,12 @@ function selectVerificationRows(profile: AnalyzedProfile): TelemetryRow[] {
     v.releaseReposCount === 1 &&
     v.latestPublicReleaseTag &&
     v.latestPublicReleaseRepo
-      ? formatReleaseRepoTag(v.latestPublicReleaseRepo, v.latestPublicReleaseTag, 21, " ")
+      ? formatReleaseRepoTag(
+          v.latestPublicReleaseRepo,
+          v.latestPublicReleaseTag,
+          21,
+          " "
+        )
       : v.releaseReposCount > 0
         ? `across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}`
         : "published";

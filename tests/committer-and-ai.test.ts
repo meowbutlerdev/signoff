@@ -208,7 +208,9 @@ describe("OpenAI-Compatible AI Classifier (src/classifier/ai-models.ts)", () => 
       expect.stringContaining("Verify your ai_base_url and ai_model ID")
     );
 
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("network down"));
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new Error("network down")
+    );
     const outErr = await classifyUnmatchedWithAi({
       candidates: [{ id: "c1", headline: "tighten timeout" }],
       baseUrl: GROQ_BASE,
@@ -225,13 +227,19 @@ describe("Retry Helper (src/github/retry.ts)", () => {
   });
 
   it("identifies retryable transient errors vs non-retryable errors", () => {
-    expect(isRetryableError(new Error("HTTP 503 Service Unavailable"))).toBe(true);
-    expect(isRetryableError(new Error("HTTP 429 Too Many Requests"))).toBe(true);
+    expect(isRetryableError(new Error("HTTP 503 Service Unavailable"))).toBe(
+      true
+    );
+    expect(isRetryableError(new Error("HTTP 429 Too Many Requests"))).toBe(
+      true
+    );
     expect(isRetryableError(new Error("ECONNRESET"))).toBe(true);
     expect(
       isRetryableError(new Error("You have exceeded a secondary rate limit"))
     ).toBe(true);
-    expect(isRetryableError(new Error("GraphQL rate limit exceeded"))).toBe(false);
+    expect(isRetryableError(new Error("GraphQL rate limit exceeded"))).toBe(
+      false
+    );
     expect(isRetryableError(new Error("HTTP 404 Not Found"))).toBe(false);
   });
 

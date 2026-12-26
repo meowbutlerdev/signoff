@@ -39,7 +39,11 @@ function validateSvgOutput(
       `[verify] ${name}: missing expected ${expectedWidth}px viewBox`
     );
   }
-  if (!svg.includes('role="img"') || !svg.includes("<title>") || !svg.includes("<desc>")) {
+  if (
+    !svg.includes('role="img"') ||
+    !svg.includes("<title>") ||
+    !svg.includes("<desc>")
+  ) {
     throw new Error(`[verify] ${name}: missing accessibility tags`);
   }
   if (!svg.includes("prefers-reduced-motion: reduce")) {
@@ -119,7 +123,8 @@ function renderStampStatesShowcase(mode: ThemeMode): string {
   const rawSvg = renderSvgDocument({
     width,
     height,
-    title: "Signoff Circular Verification Seal States (VERIFIED, PENDING, OFFLINE)",
+    title:
+      "Signoff Circular Verification Seal States (VERIFIED, PENDING, OFFLINE)",
     desc: "3-state factual circular seal showcase for hero and passport layouts",
     theme,
     body: cards,
@@ -185,7 +190,10 @@ for (const scenario of scenarios) {
       const outPath = path.join(outDir, outFilename);
       validateSvgOutput(`${scenario}/${outFilename}`, content, expectedWidth);
       if (verifyOnly) {
-        if (!fs.existsSync(outPath) || fs.readFileSync(outPath, "utf8") !== content) {
+        if (
+          !fs.existsSync(outPath) ||
+          fs.readFileSync(outPath, "utf8") !== content
+        ) {
           throw new Error(
             `[verify] ${scenario}/${outFilename} is out of sync with current renderer — run "npm run examples"`
           );

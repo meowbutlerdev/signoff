@@ -2,7 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { analyzeProfile, selectDynamicTop4Kpis } from "../src/github/analyzer.js";
+import {
+  analyzeProfile,
+  selectDynamicTop4Kpis,
+} from "../src/github/analyzer.js";
 import { renderAllSvgs, run } from "../src/index.js";
 import {
   END_MARKER,
@@ -411,7 +414,9 @@ describe("SVG Rendering & Accessibility Compliance", () => {
     expect(svgs["ledger-dark.svg"]).toContain("MERGED PRs");
     expect(svgs["ledger-dark.svg"]).toContain("SHIPPED RELEASES");
     expect(svgs["ledger-dark.svg"]).toContain("PUBLIC · 2025.12–2026.12 (12M)");
-    expect(svgs["ledger-dark.svg"]).toContain("ENGINEERING WORK &amp; VERIFICATION MIX");
+    expect(svgs["ledger-dark.svg"]).toContain(
+      "ENGINEERING WORK &amp; VERIFICATION MIX"
+    );
     expect(svgs["hero-dark.svg"]).toContain("HUMAN SIGN-OFF");
     expect(svgs["hero-dark.svg"]).toContain("Merged PRs");
     expect(svgs["hero-dark.svg"]).not.toContain("Upstream OSS PRs");
@@ -421,7 +426,9 @@ describe("SVG Rendering & Accessibility Compliance", () => {
     expect(svgs["audit-log-dark.svg"]).toContain(">APPROVED<");
     expect(svgs["audit-log-dark.svg"]).not.toContain("[REVIEW]");
     expect(svgs["audit-log-dark.svg"]).not.toContain("[RELEASED");
-    expect(svgs["signoff-dark.svg"]).toContain("Reviewed · Verified · Owned by @octocat");
+    expect(svgs["signoff-dark.svg"]).toContain(
+      "Reviewed · Verified · Owned by @octocat"
+    );
     expect(svgs["hero-dark.svg"]).toMatchSnapshot("hybrid-hero-dark");
     expect(svgs["ledger-dark.svg"]).toMatchSnapshot("hybrid-ledger-dark");
   });
@@ -732,12 +739,16 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
     const multiRepoPassport = renderAllSvgs(
       analyzeProfile(richHybridRaw, { ...baseConfig, layout: "passport" })
     )["passport-dark.svg"];
-    expect(multiRepoPassport).toContain("4 releases · 2 repos · signoff v1.2.0");
+    expect(multiRepoPassport).toContain(
+      "4 releases · 2 repos · signoff v1.2.0"
+    );
 
     const multiRepoTerminal = renderAllSvgs(
       analyzeProfile(richHybridRaw, { ...baseConfig, layout: "terminal" })
     )["terminal-dark.svg"];
-    expect(multiRepoTerminal).toContain("4 shipped across 2 repos · latest signoff@v1.2.0");
+    expect(multiRepoTerminal).toContain(
+      "4 shipped across 2 repos · latest signoff@v1.2.0"
+    );
 
     // Long repo name preserves the version tag when truncated
     const longRepoRaw: RawGitHubData = {
@@ -887,9 +898,7 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
     const hiddenFullSvgs = renderAllSvgs(hiddenFull);
     expect(hiddenFullSvgs["hero-dark.svg"]).not.toContain("2025.12–2026.12");
     expect(hiddenFullSvgs["ledger-dark.svg"]).not.toContain("2025.12–2026.12");
-    expect(hiddenFullSvgs["signoff-dark.svg"]).not.toContain(
-      "2025.12–2026.12"
-    );
+    expect(hiddenFullSvgs["signoff-dark.svg"]).not.toContain("2025.12–2026.12");
 
     const allShownFull = analyzeProfile(richHybridRaw, {
       ...baseConfig,
@@ -913,7 +922,13 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
 
     const pendingRaw: RawGitHubData = {
       ...soloOnlyRaw,
-      collaborator: { prReviews: 0, mergedPrs: 0, externalMergedPrs: 0, totalCommits: 0, ciPassRate: null },
+      collaborator: {
+        prReviews: 0,
+        mergedPrs: 0,
+        externalMergedPrs: 0,
+        totalCommits: 0,
+        ciPassRate: null,
+      },
       solo: {
         ...soloOnlyRaw.solo,
         ciChecksPassed: 0,
@@ -936,8 +951,25 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
   });
 
   it("preserves external owner/repo labels and renders clickable split audit-log slices with README links", () => {
-    const prLink = ["https:", "", "example.invalid", "acme-org", "core-api", "pull", "42"].join("/");
-    const relLink = ["https:", "", "example.invalid", "octocat", "signoff", "releases", "tag", "v1.2.0"].join("/");
+    const prLink = [
+      "https:",
+      "",
+      "example.invalid",
+      "acme-org",
+      "core-api",
+      "pull",
+      "42",
+    ].join("/");
+    const relLink = [
+      "https:",
+      "",
+      "example.invalid",
+      "octocat",
+      "signoff",
+      "releases",
+      "tag",
+      "v1.2.0",
+    ].join("/");
     const linkedRaw: RawGitHubData = {
       ...richHybridRaw,
       collaboratorLogs: [
@@ -967,7 +999,13 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
       ],
     };
 
-    for (const layout of ["telemetry", "bento", "passport", "terminal", "full"] as const) {
+    for (const layout of [
+      "telemetry",
+      "bento",
+      "passport",
+      "terminal",
+      "full",
+    ] as const) {
       const profile = analyzeProfile(linkedRaw, {
         ...baseConfig,
         layout,
@@ -1044,7 +1082,13 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
       }
     }
 
-    for (const layout of ["telemetry", "bento", "passport", "terminal", "full"] as const) {
+    for (const layout of [
+      "telemetry",
+      "bento",
+      "passport",
+      "terminal",
+      "full",
+    ] as const) {
       const profile = analyzeProfile(richHybridRaw, {
         ...baseConfig,
         layout,
@@ -1053,7 +1097,10 @@ describe("5-Layout System (telemetry, bento, passport, terminal, full)", () => {
       const svgs = renderAllSvgs(profile);
       for (const [name, svg] of Object.entries(svgs)) {
         for (const hex of defaultExtendedHexes) {
-          expect(svg.toUpperCase(), `${name} should not contain un-overridden ${hex}`).not.toContain(hex);
+          expect(
+            svg.toUpperCase(),
+            `${name} should not contain un-overridden ${hex}`
+          ).not.toContain(hex);
         }
       }
     }

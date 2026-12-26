@@ -64,7 +64,8 @@ export function getPreviewRawData(
         {
           hash: "7b2f810",
           badge: "SECURITY",
-          title: "security(auth): enforce constant-time HMAC token verification",
+          title:
+            "security(auth): enforce constant-time HMAC token verification",
           date: "2026-11",
           repo: "vault-cli",
           branchIndex: 3,

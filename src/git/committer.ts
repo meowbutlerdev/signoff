@@ -21,7 +21,9 @@ function runGit(args: string[], cwd: string): string {
   }).trim();
 }
 
-export function autoCommitChanges(options: AutoCommitOptions): AutoCommitResult {
+export function autoCommitChanges(
+  options: AutoCommitOptions
+): AutoCommitResult {
   const { cwd, outputDir, readmePath, commitMessage, dryRun } = options;
 
   if (dryRun) {

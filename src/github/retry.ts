@@ -12,7 +12,9 @@ async function sleep(ms: number): Promise<void> {
 
 export function isRetryableError(err: unknown): boolean {
   const msg =
-    err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+    err instanceof Error
+      ? err.message.toLowerCase()
+      : String(err).toLowerCase();
   const isSecondaryRateLimit =
     msg.includes("secondary rate limit") || msg.includes("abuse detection");
   return (
@@ -39,7 +41,7 @@ export async function withRetry<T>(
     } catch (err) {
       lastError = err;
       if (attempt < maxRetries && isRetryableError(err)) {
-        const delay = baseDelayMs * Math.pow(2, attempt);
+        const delay = baseDelayMs * 2 ** attempt;
         console.warn(
           `[signoff] Transient GitHub API error (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${delay}ms...`
         );

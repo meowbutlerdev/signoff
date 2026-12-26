@@ -86,10 +86,12 @@ describe("Config Loader & Token Resolution", () => {
       token: "github_pat_fine789",
       hasPat: true,
     });
-    expect(resolveGitHubToken({ GITHUB_TOKEN: "ghs_actions_default" })).toEqual({
-      token: "ghs_actions_default",
-      hasPat: false,
-    });
+    expect(resolveGitHubToken({ GITHUB_TOKEN: "ghs_actions_default" })).toEqual(
+      {
+        token: "ghs_actions_default",
+        hasPat: false,
+      }
+    );
     // Explicit Action input takes precedence over ambient GH_PAT env var
     expect(
       resolveGitHubToken({
@@ -215,15 +217,26 @@ describe("Config Loader & Token Resolution", () => {
     ).toEqual({ hasCi: false, hasTests: true, hasAiGuardrail: false });
 
     const withAi = getPreviewRawData("solo");
-    const withAiProfile = analyzeProfile(withAi, makeBaseConfig({ username: withAi.username }));
-    expect(withAiProfile.guardrails.detectedRules).not.toContain("CI Workflows");
+    const withAiProfile = analyzeProfile(
+      withAi,
+      makeBaseConfig({ username: withAi.username })
+    );
+    expect(withAiProfile.guardrails.detectedRules).not.toContain(
+      "CI Workflows"
+    );
     expect(withAiProfile.guardrails.detectedRules).not.toContain("Tests");
     expect(withAiProfile.guardrails.detectedRules).toContain("AGENTS.md");
 
     const ciOnly = getPreviewRawData("solo");
     ciOnly.solo.detectedGuardrailRules = ["CI Workflows", "Tests"];
-    const ciOnlyProfile = analyzeProfile(ciOnly, makeBaseConfig({ username: ciOnly.username }));
-    expect(ciOnlyProfile.guardrails.detectedRules).toEqual(["CI Workflows", "Tests"]);
+    const ciOnlyProfile = analyzeProfile(
+      ciOnly,
+      makeBaseConfig({ username: ciOnly.username })
+    );
+    expect(ciOnlyProfile.guardrails.detectedRules).toEqual([
+      "CI Workflows",
+      "Tests",
+    ]);
   });
 
   it("avoids false positives on standalone spec/ folders and detects multi-ecosystem test dirs & configs", () => {
@@ -539,18 +552,21 @@ describe("Config Loader & Token Resolution", () => {
 
   it("parses and loads audit_log_strategy and pin_kpis from YAML and env inputs", () => {
     expect(parseAuditLogStrategy("balanced", "chronological")).toBe("balanced");
-    expect(parseAuditLogStrategy("CHRONOLOGICAL", "balanced")).toBe("chronological");
-    expect(parseAuditLogStrategy("invalid", "chronological")).toBe("chronological");
+    expect(parseAuditLogStrategy("CHRONOLOGICAL", "balanced")).toBe(
+      "chronological"
+    );
+    expect(parseAuditLogStrategy("invalid", "chronological")).toBe(
+      "chronological"
+    );
 
-    expect(parsePinKpisInput("hardening_ratio, signed_commits, pr_reviews, ci_checks, merged_prs")).toEqual([
-      "hardening_ratio",
-      "signed_commits",
-      "pr_reviews",
-      "ci_checks",
-    ]);
-    expect(parsePinKpisInput("signed_commits, signed_commits, unknown_key")).toEqual([
-      "signed_commits",
-    ]);
+    expect(
+      parsePinKpisInput(
+        "hardening_ratio, signed_commits, pr_reviews, ci_checks, merged_prs"
+      )
+    ).toEqual(["hardening_ratio", "signed_commits", "pr_reviews", "ci_checks"]);
+    expect(
+      parsePinKpisInput("signed_commits, signed_commits, unknown_key")
+    ).toEqual(["signed_commits"]);
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "signoff-p2-cfg-"));
     try {
@@ -596,16 +612,22 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
     raw.collaborator.mergedPrs = 12;
     raw.collaborator.externalMergedPrs = 0;
 
-    const profile = analyzeProfile(raw, makeBaseConfig({ username: raw.username }));
-    expect(profile.profileBadge).toBe("SOLO BUILDER · HARDENING");
-    expect(profile.kpis.some((k) => k.label === "MERGED PRs" && k.value === "12")).toBe(
-      true
+    const profile = analyzeProfile(
+      raw,
+      makeBaseConfig({ username: raw.username })
     );
+    expect(profile.profileBadge).toBe("SOLO BUILDER · HARDENING");
+    expect(
+      profile.kpis.some((k) => k.label === "MERGED PRs" && k.value === "12")
+    ).toBe(true);
   });
 
   it("promotes HYBRID badge when both collaboration and builder signals are active", () => {
     const raw = getPreviewRawData("collaborator");
-    const profile = analyzeProfile(raw, makeBaseConfig({ username: raw.username }));
+    const profile = analyzeProfile(
+      raw,
+      makeBaseConfig({ username: raw.username })
+    );
     expect(profile.profileBadge).toBe("HYBRID · REVIEWER & BUILDER");
     expect(profile.kpis).toHaveLength(4);
     expect(profile.kpis[0].label).toBe("PR REVIEWS");
@@ -635,7 +657,10 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
     const mixed = getPreviewRawData("collaborator");
     mixed.collaborator.mergedPrs = 18;
     mixed.collaborator.externalMergedPrs = 12;
-    const mixedProfile = analyzeProfile(mixed, makeBaseConfig({ username: mixed.username }));
+    const mixedProfile = analyzeProfile(
+      mixed,
+      makeBaseConfig({ username: mixed.username })
+    );
     expect(
       mixedProfile.kpis.find((k) => k.label === "MERGED PRs")?.sublabel
     ).toBe("12 in team/OSS repos");
@@ -682,9 +707,11 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
       detectRepoGuardrails(new Set([".windsurfrules"]), new Set())
     ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: true });
 
-    expect(
-      detectRepoGuardrails(new Set([".clinerules"]), new Set())
-    ).toEqual({ hasCi: false, hasTests: false, hasAiGuardrail: true });
+    expect(detectRepoGuardrails(new Set([".clinerules"]), new Set())).toEqual({
+      hasCi: false,
+      hasTests: false,
+      hasAiGuardrail: true,
+    });
 
     expect(
       detectRepoGuardrails(new Set(["src"]), new Set(["instructions"]))
@@ -718,29 +745,53 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
   });
 
   it("excludes GitHub Web UI auto-signed commits from local verified GPG/SSH signatures", () => {
-    expect(isLocalVerifiedSignature({ isValid: true, wasSignedByGitHub: false })).toBe(true);
+    expect(
+      isLocalVerifiedSignature({ isValid: true, wasSignedByGitHub: false })
+    ).toBe(true);
     expect(isLocalVerifiedSignature({ isValid: true })).toBe(true);
-    expect(isLocalVerifiedSignature({ isValid: true, wasSignedByGitHub: true })).toBe(false);
-    expect(isLocalVerifiedSignature({ isValid: false, wasSignedByGitHub: false })).toBe(false);
+    expect(
+      isLocalVerifiedSignature({ isValid: true, wasSignedByGitHub: true })
+    ).toBe(false);
+    expect(
+      isLocalVerifiedSignature({ isValid: false, wasSignedByGitHub: false })
+    ).toBe(false);
     expect(isLocalVerifiedSignature(null)).toBe(false);
   });
 
   it("formats own repos as repo and external/org repos as owner/repo", () => {
     expect(
-      formatAuditRepoLabel("signoff", "meowbutlerdev/signoff", "meowbutlerdev", "meowbutlerdev")
+      formatAuditRepoLabel(
+        "signoff",
+        "meowbutlerdev/signoff",
+        "meowbutlerdev",
+        "meowbutlerdev"
+      )
     ).toBe("signoff");
     expect(
-      formatAuditRepoLabel("next.js", "vercel/next.js", "vercel", "meowbutlerdev")
+      formatAuditRepoLabel(
+        "next.js",
+        "vercel/next.js",
+        "vercel",
+        "meowbutlerdev"
+      )
     ).toBe("vercel/next.js");
     expect(
-      formatAuditRepoLabel("core-api", "acme-org/core-api", undefined, "meowbutlerdev")
+      formatAuditRepoLabel(
+        "core-api",
+        "acme-org/core-api",
+        undefined,
+        "meowbutlerdev"
+      )
     ).toBe("acme-org/core-api");
   });
 
   it("infers 3-state circular seal (verified, pending, offline) from live signals and fallback status", () => {
     const verifiedRaw = getPreviewRawData("collaborator");
     expect(
-      analyzeProfile(verifiedRaw, makeBaseConfig({ username: verifiedRaw.username })).stampState
+      analyzeProfile(
+        verifiedRaw,
+        makeBaseConfig({ username: verifiedRaw.username })
+      ).stampState
     ).toBe("verified");
 
     const pendingRaw = getPreviewRawData("solo");
@@ -765,12 +816,18 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
       guardrailedReposRatio: 0,
     };
     expect(
-      analyzeProfile(pendingRaw, makeBaseConfig({ username: pendingRaw.username })).stampState
+      analyzeProfile(
+        pendingRaw,
+        makeBaseConfig({ username: pendingRaw.username })
+      ).stampState
     ).toBe("pending");
 
     const offlineRaw = { ...verifiedRaw, isFallbackData: true };
     expect(
-      analyzeProfile(offlineRaw, makeBaseConfig({ username: offlineRaw.username })).stampState
+      analyzeProfile(
+        offlineRaw,
+        makeBaseConfig({ username: offlineRaw.username })
+      ).stampState
     ).toBe("offline");
   });
 
@@ -910,7 +967,9 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
       makeBaseConfig({ username: raw.username, auditLogLimit: 10 })
     );
 
-    expect(profile.auditLogs.map((l) => `${l.source}:${l.repo}:${l.title}`)).toEqual([
+    expect(
+      profile.auditLogs.map((l) => `${l.source}:${l.repo}:${l.title}`)
+    ).toEqual([
       "commit:taut:refactor: extract shared parser",
       "release:signoff:v1.2.3",
       "pr:signoff:ci: add runtime smoke test for dist/index.cjs bundle",
@@ -929,7 +988,9 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
       })
     );
     expect(commitsOnly.auditLogs).toHaveLength(5);
-    expect(commitsOnly.auditLogs[0].title).toBe("refactor: extract shared parser");
+    expect(commitsOnly.auditLogs[0].title).toBe(
+      "refactor: extract shared parser"
+    );
     expect(commitsOnly.auditLogs[1].title).toBe(
       "ci: add runtime smoke test for dist/index.cjs bundle (#12)"
     );

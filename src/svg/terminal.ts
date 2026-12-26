@@ -1,8 +1,8 @@
 import { getAccentColor, getTheme } from "../theme/tokens.js";
 import {
-  LAYOUT_WIDTHS,
   type AnalyzedProfile,
   type KpiAccentKey,
+  LAYOUT_WIDTHS,
   type ThemeMode,
 } from "../types.js";
 import { optimizeSvg } from "./optimizer.js";
@@ -90,7 +90,8 @@ function buildTerminalLines(profile: AnalyzedProfile): TerminalLine[] {
   }
 
   if (v.ciChecksPassed > 0) {
-    const rate = v.ciPassRate !== null ? ` (${v.ciPassRate.toFixed(1)}% pass)` : "";
+    const rate =
+      v.ciPassRate !== null ? ` (${v.ciPassRate.toFixed(1)}% pass)` : "";
     lines.push({
       key: "ci_checks",
       summary: `${fmt(v.ciChecksPassed)}/${fmt(v.ciChecksTotal)} passed${rate}`,
@@ -141,12 +142,11 @@ export function renderTerminalSvg(
   const footerH = 44;
   const height = headerH + cmdBlockH + lines.length * lineHeight + footerH;
 
-  const windowFlag =
-    showPeriod
-      ? profile.lookbackMonths === "all"
-        ? " --window=all"
-        : ` --window=${profile.lookbackMonths}m`
-      : "";
+  const windowFlag = showPeriod
+    ? profile.lookbackMonths === "all"
+      ? " --window=all"
+      : ` --window=${profile.lookbackMonths}m`
+    : "";
   const privateFlag = profile.includePrivateStats ? " --private" : "";
   const cmdText = `$ signoff audit @${profile.username}${windowFlag}${privateFlag}`;
 

@@ -16,8 +16,8 @@ import type {
   GraphQLTreeEntry,
   MergedPrsPageResponse,
   RepoBranchCommitsPageResponse,
-  RepoBranchGuardrailTreeResponse,
   RepoBranchesPageResponse,
+  RepoBranchGuardrailTreeResponse,
   RepoEnrichmentResponse,
   RepoReleasesPageResponse,
   ViewerOrgReposResponse,
@@ -480,15 +480,18 @@ export async function enrichSingleRepository(
     defaultPageInfo.endCursor
   ) {
     const nextCommits = await withRetry(() =>
-      ctx.client<RepoBranchCommitsPageResponse>(REPO_BRANCH_COMMITS_PAGE_QUERY, {
-        owner: cand.owner,
-        name: cand.name,
-        qualifiedName: `refs/heads/${defaultBranchName}`,
-        userId: ctx.userId,
-        from: ctx.fromIso,
-        to: ctx.toIso,
-        cursor: defaultPageInfo!.endCursor!,
-      })
+      ctx.client<RepoBranchCommitsPageResponse>(
+        REPO_BRANCH_COMMITS_PAGE_QUERY,
+        {
+          owner: cand.owner,
+          name: cand.name,
+          qualifiedName: `refs/heads/${defaultBranchName}`,
+          userId: ctx.userId,
+          from: ctx.fromIso,
+          to: ctx.toIso,
+          cursor: defaultPageInfo!.endCursor!,
+        }
+      )
     );
     ctx.checkRateLimit(nextCommits.rateLimit);
     const hist = nextCommits.repository?.ref?.target?.history;
@@ -498,9 +501,7 @@ export async function enrichSingleRepository(
   }
 
   // 2) Discover active non-default branches (dev/develop prioritized, capped per repo)
-  const allBranches: GraphQLBranchRefNode[] = [
-    ...(repo.branches?.nodes ?? []),
-  ];
+  const allBranches: GraphQLBranchRefNode[] = [...(repo.branches?.nodes ?? [])];
   let branchPageInfo = repo.branches?.pageInfo;
   while (
     !ctx.isRateLimitTruncated() &&

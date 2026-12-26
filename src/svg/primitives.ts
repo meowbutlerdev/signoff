@@ -139,7 +139,10 @@ export function wrapText(
   }
 
   if (truncated && lines.length > 0) {
-    lines[lines.length - 1] = truncateMono(lines[lines.length - 1], maxUnitsPerLine);
+    lines[lines.length - 1] = truncateMono(
+      lines[lines.length - 1],
+      maxUnitsPerLine
+    );
   }
 
   return lines;
@@ -447,5 +450,3 @@ export function renderVerifiedStamp(options: {
     </g>
   </g>`;
 }
-
-

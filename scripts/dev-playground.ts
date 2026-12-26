@@ -95,7 +95,11 @@ async function getLiveGitHubData(options: {
   return data;
 }
 
-function sendJson(res: http.ServerResponse, status: number, payload: unknown): void {
+function sendJson(
+  res: http.ServerResponse,
+  status: number,
+  payload: unknown
+): void {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(payload));
 }
@@ -114,7 +118,9 @@ async function start(): Promise<void> {
     const detected = await resolveViewerLogin(token);
     if (detected) {
       defaultUser = detected;
-      console.log(`[signoff] Auto-detected GitHub viewer from token: @${detected}`);
+      console.log(
+        `[signoff] Auto-detected GitHub viewer from token: @${detected}`
+      );
     }
   }
 
@@ -140,7 +146,8 @@ async function start(): Promise<void> {
           return;
         }
 
-        const requestedUser = url.searchParams.get("user")?.trim() || defaultUser;
+        const requestedUser =
+          url.searchParams.get("user")?.trim() || defaultUser;
         if (!requestedUser) {
           sendJson(res, 400, { error: "Please enter a GitHub username." });
           return;
@@ -206,14 +213,17 @@ async function start(): Promise<void> {
     } catch (err) {
       console.error("[signoff dev] Request error:", err);
       sendJson(res, 500, {
-        error: "Internal server error. Check the local dev server console for details.",
+        error:
+          "Internal server error. Check the local dev server console for details.",
       });
     }
   });
 
   const HOST = process.env.HOST?.trim() || "127.0.0.1";
   server.listen(PORT, HOST, () => {
-    console.log(`[signoff] Playground dev server running at http://${HOST}:${PORT}`);
+    console.log(
+      `[signoff] Playground dev server running at http://${HOST}:${PORT}`
+    );
     if (token) {
       console.log(
         `[signoff] Live GitHub API mode ENABLED${defaultUser ? ` (default: @${defaultUser})` : ""}`
