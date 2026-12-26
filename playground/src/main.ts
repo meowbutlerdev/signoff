@@ -354,6 +354,9 @@ function formatReadmePeriodCaption(profile: AnalyzedProfile): string {
   return `Audited period: ${profile.periodStart} – ${profile.periodEnd} (${windowLabel}) · Scope: ${scope}`;
 }
 
+let liveRequestSeq = 0;
+let liveAbortController: AbortController | null = null;
+
 async function fetchLiveData(refresh = false): Promise<void> {
   if (!state.liveAvailable) return;
   const user = state.liveUsername.trim();
@@ -362,6 +365,11 @@ async function fetchLiveData(refresh = false): Promise<void> {
     render();
     return;
   }
+
+  liveAbortController?.abort();
+  const controller = new AbortController();
+  liveAbortController = controller;
+  const requestId = ++liveRequestSeq;
 
   state.liveLoading = true;
   const statusEl = document.getElementById("live-status-text");
@@ -379,12 +387,17 @@ async function fetchLiveData(refresh = false): Promise<void> {
     if (userToken) {
       headers["X-GitHub-Token"] = userToken;
     }
-    const res = await fetch(`/api/live?${params.toString()}`, { headers });
+    const res = await fetch(`/api/live?${params.toString()}`, {
+      headers,
+      signal: controller.signal,
+    });
     const payload = (await res.json()) as {
       raw?: RawGitHubData;
       warnings?: string[];
       error?: string;
     };
+
+    if (requestId !== liveRequestSeq) return;
 
     if (!res.ok || !payload.raw) {
       state.notice = payload.error ?? "Failed to fetch live GitHub data.";
@@ -400,12 +413,21 @@ async function fetchLiveData(refresh = false): Promise<void> {
       }
     }
   } catch (err) {
+    if (
+      requestId !== liveRequestSeq ||
+      (err instanceof DOMException && err.name === "AbortError")
+    ) {
+      return;
+    }
     state.notice =
       err instanceof Error ? err.message : "Network error fetching live data.";
     if (statusEl) statusEl.textContent = "Live fetch failed.";
   } finally {
-    state.liveLoading = false;
-    render();
+    if (requestId === liveRequestSeq) {
+      liveAbortController = null;
+      state.liveLoading = false;
+      render();
+    }
   }
 }
 

@@ -127,6 +127,19 @@ describe("Playground Cloudflare Worker — live preview proxy", () => {
     );
     expect(res2.status).toBe(200);
     expect(mockFetcher).toHaveBeenCalledTimes(1);
+
+    // refresh=1 must not bypass edge cache when using the shared server token
+    const res3 = await handleWorkerRequest(
+      new Request(
+        "https://signoff.example/api/live?user=octocat&months=24&refresh=1"
+      ),
+      createMockEnv("ghp_server_token"),
+      undefined,
+      mockFetcher,
+      mockCache
+    );
+    expect(res3.status).toBe(200);
+    expect(mockFetcher).toHaveBeenCalledTimes(1);
   });
 
   it("uses X-GitHub-Token with no-store caching and allows private stats when requested", async () => {
