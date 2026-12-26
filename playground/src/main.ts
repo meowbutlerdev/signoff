@@ -80,6 +80,8 @@ const BADGE_PRESETS: Record<string, CustomBadgeRule> = {
 interface PlaygroundState extends PlaygroundShareState {
   codeTab: "workflow" | "config" | "readme";
   liveAvailable: boolean;
+  liveRequiresUserToken: boolean;
+  liveUserToken: string;
   liveUsername: string;
   liveRaw: RawGitHubData | null;
   liveLoading: boolean;
@@ -111,6 +113,8 @@ const state: PlaygroundState = {
   themeView: "split",
   codeTab: "workflow",
   liveAvailable: false,
+  liveRequiresUserToken: false,
+  liveUserToken: "",
   liveUsername: "",
   liveRaw: null,
   liveLoading: false,
@@ -370,7 +374,12 @@ async function fetchLiveData(refresh = false): Promise<void> {
       months: String(state.lookbackMonths),
       refresh: refresh ? "1" : "0",
     });
-    const res = await fetch(`/api/live?${params.toString()}`);
+    const headers: Record<string, string> = {};
+    const userToken = state.liveUserToken.trim();
+    if (userToken) {
+      headers["X-GitHub-Token"] = userToken;
+    }
+    const res = await fetch(`/api/live?${params.toString()}`, { headers });
     const payload = (await res.json()) as {
       raw?: RawGitHubData;
       warnings?: string[];
@@ -594,6 +603,12 @@ function render(): void {
     .getElementById("live-controls")
     ?.classList.toggle("hidden", state.scenario !== "live");
   document
+    .getElementById("live-token-row")
+    ?.classList.toggle(
+      "hidden",
+      !(state.liveRequiresUserToken || state.includePrivateStats)
+    );
+  document
     .getElementById("full-modules-options")
     ?.classList.toggle("hidden", state.layout !== "full");
   document
@@ -778,19 +793,27 @@ async function detectLocalCapabilities(): Promise<void> {
     if (!res.ok) return;
     const data = (await res.json()) as {
       liveAvailable?: boolean;
+      requiresUserToken?: boolean;
       defaultUser?: string;
     };
     if (data.liveAvailable) {
       state.liveAvailable = true;
+      state.liveRequiresUserToken = Boolean(data.requiresUserToken);
       state.liveUsername = data.defaultUser ?? "";
       document.getElementById("btn-live-mode")?.classList.remove("hidden");
       const input = document.getElementById(
         "live-username"
       ) as HTMLInputElement | null;
       if (input) input.value = state.liveUsername;
+      const statusEl = document.getElementById("live-status-text");
+      if (statusEl && state.liveRequiresUserToken) {
+        statusEl.textContent =
+          "Enter a GitHub username and a read-only PAT (kept in memory only, never stored or cached).";
+      }
+      render();
     }
   } catch {
-    // Static deployment (e.g. Cloudflare Workers): stay in Mock mode silently
+    // Static-only hosting without Worker API: stay in Mock mode silently
   }
 }
 
@@ -814,19 +837,30 @@ function bindEvents(): void {
       });
     });
 
+  const liveUsernameEl = document.getElementById(
+    "live-username"
+  ) as HTMLInputElement | null;
+  liveUsernameEl?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      state.liveUsername = liveUsernameEl.value.trim();
+      void fetchLiveData(false);
+    }
+  });
+
+  const liveTokenEl = document.getElementById(
+    "live-token"
+  ) as HTMLInputElement | null;
+  liveTokenEl?.addEventListener("input", () => {
+    state.liveUserToken = liveTokenEl.value;
+  });
+
   document.getElementById("btn-live-load")?.addEventListener("click", () => {
-    const input = document.getElementById(
-      "live-username"
-    ) as HTMLInputElement | null;
-    state.liveUsername = input?.value.trim() ?? "";
+    state.liveUsername = liveUsernameEl?.value.trim() ?? "";
     void fetchLiveData(false);
   });
 
   document.getElementById("btn-live-refresh")?.addEventListener("click", () => {
-    const input = document.getElementById(
-      "live-username"
-    ) as HTMLInputElement | null;
-    state.liveUsername = input?.value.trim() ?? "";
+    state.liveUsername = liveUsernameEl?.value.trim() ?? "";
     void fetchLiveData(true);
   });
 

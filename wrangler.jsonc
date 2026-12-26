@@ -1,8 +1,11 @@
 {
   "name": "signoff-playground",
+  "main": "playground/src/worker.ts",
   "compatibility_date": "2026-12-19",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": "./playground/dist"
+    "directory": "./playground/dist",
+    "binding": "ASSETS"
   },
   "previews": {}
 }
