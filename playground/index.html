@@ -19,6 +19,7 @@
       <span class="mode-badge badge-mock" id="mode-badge">MOCK</span>
     </div>
     <div class="topbar-actions">
+      <button type="button" id="share-btn" class="share-btn" title="Copy shareable configurator URL">Share Link</button>
       <fieldset class="segmented" aria-label="Preview Theme Mode">
         <button type="button" data-theme-view="split" class="active">Split</button>
         <button type="button" data-theme-view="dark">Dark</button>
@@ -192,6 +193,89 @@
           </label>
         </div>
       </section>
+
+      <section class="group">
+        <details class="group-details" id="details-status-labels">
+          <summary>Status Labels</summary>
+          <p class="hint-text">Rename right-side verification tags in <code>audit-log</code> (max 16 chars).</p>
+          <div class="status-label-grid">
+            <div class="field-row">
+              <label for="status-label-approved">APPROVED</label>
+              <input type="text" id="status-label-approved" data-status-label="APPROVED" placeholder="APPROVED" maxlength="16" />
+            </div>
+            <div class="field-row">
+              <label for="status-label-merged">MERGED</label>
+              <input type="text" id="status-label-merged" data-status-label="MERGED" placeholder="MERGED" maxlength="16" />
+            </div>
+            <div class="field-row">
+              <label for="status-label-ci">CI PASSED</label>
+              <input type="text" id="status-label-ci" data-status-label="CI PASSED" placeholder="CI PASSED" maxlength="16" />
+            </div>
+            <div class="field-row">
+              <label for="status-label-signed">SIGNED</label>
+              <input type="text" id="status-label-signed" data-status-label="SIGNED" placeholder="SIGNED" maxlength="16" />
+            </div>
+            <div class="field-row">
+              <label for="status-label-released">RELEASED</label>
+              <input type="text" id="status-label-released" data-status-label="RELEASED" placeholder="RELEASED" maxlength="16" />
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="group">
+        <details class="group-details" id="details-custom-badges">
+          <summary>Custom Badges</summary>
+          <p class="hint-text">Define custom uppercase badges (2–9 chars) matched by commit keywords.</p>
+          <div class="preset-row" id="badge-presets">
+            <button type="button" data-badge-preset="perf">+ PERF</button>
+            <button type="button" data-badge-preset="infra">+ INFRA</button>
+          </div>
+          <div class="badge-list" id="custom-badges-list"></div>
+          <div class="badge-form">
+            <div class="badge-form-row">
+              <input type="text" id="badge-name" placeholder="NAME (e.g. PERF)" aria-label="Custom badge name" maxlength="9" />
+              <select id="badge-color" aria-label="Custom badge color">
+                <option value="cyan">cyan</option>
+                <option value="emerald">emerald</option>
+                <option value="amber">amber</option>
+                <option value="crimson">crimson</option>
+              </select>
+            </div>
+            <div class="badge-form-row">
+              <input type="text" id="badge-keywords" placeholder="Keywords (comma-separated)" aria-label="Custom badge keywords" />
+              <button type="button" id="btn-add-badge" class="mini-btn">Add</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="group">
+        <details class="group-details" id="details-ai-classifier">
+          <summary>AI Commit Classifier</summary>
+          <label class="toggle">
+            <input type="checkbox" id="opt-ai-classifier" />
+            <span>Enable <code>ai_classifier</code> fallback</span>
+          </label>
+          <div id="ai-classifier-fields" class="hidden">
+            <div class="preset-row" id="ai-presets">
+              <button type="button" data-ai-preset="gemini">Gemini</button>
+              <button type="button" data-ai-preset="groq">Groq</button>
+              <button type="button" data-ai-preset="openrouter">OpenRouter</button>
+              <button type="button" data-ai-preset="openai">OpenAI</button>
+            </div>
+            <div class="field-row">
+              <label for="opt-ai-base-url">API Base URL (<code>ai_base_url</code>)</label>
+              <input type="text" id="opt-ai-base-url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" maxlength="200" />
+            </div>
+            <div class="field-row">
+              <label for="opt-ai-model">Model ID (<code>ai_model</code>)</label>
+              <input type="text" id="opt-ai-model" placeholder="gemini-2.5-flash" maxlength="100" />
+            </div>
+            <p class="hint-text">Store your API key as GitHub Actions secret <code>AI_API_KEY</code> (never in <code>profile.config.yml</code>).</p>
+          </div>
+        </details>
+      </section>
     </aside>
 
     <main class="main-area">
@@ -219,7 +303,10 @@
             </button>
             <button type="button" role="tab" data-code-tab="readme">README.md</button>
           </div>
-          <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+          <div class="code-actions">
+            <button type="button" id="download-btn" class="download-btn">Download</button>
+            <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+          </div>
         </div>
         <pre><code id="code-output"></code></pre>
       </section>
