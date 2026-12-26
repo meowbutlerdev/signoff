@@ -8,11 +8,14 @@ on:
       - "playground/**"
       - "src/svg/**"
       - "src/theme/**"
-      - "src/github/analyzer.ts"
+      - "src/github/**"
+      - "src/classifier/**"
       - "src/preview/**"
       - "src/types.ts"
       - "scripts/build-playground.mjs"
       - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/deploy-playground.yml"
   workflow_dispatch:
 

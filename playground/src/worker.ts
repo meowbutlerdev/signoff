@@ -106,16 +106,16 @@ export async function handleWorkerRequest(
     const lookbackMonths = parseMonthsParam(url.searchParams.get("months"));
     const requestedPrivate = url.searchParams.get("private") === "1";
     const includePrivateStats = usingUserToken && requestedPrivate;
-    const refresh = url.searchParams.get("refresh") === "1";
 
     // Only cache public server-token responses on the Cloudflare edge.
+    // Ignore `refresh=1` for shared server-token requests so anonymous callers cannot bypass cache.
     const cacheKeyUrl = new URL(url.origin);
     cacheKeyUrl.pathname = "/api/live";
     cacheKeyUrl.searchParams.set("user", username.toLowerCase());
     cacheKeyUrl.searchParams.set("months", String(lookbackMonths));
     const cacheRequest = new Request(cacheKeyUrl.toString(), { method: "GET" });
 
-    if (!usingUserToken && !refresh && edgeCache) {
+    if (!usingUserToken && edgeCache) {
       const cached = await edgeCache.match(cacheRequest);
       if (cached) {
         return cached;
