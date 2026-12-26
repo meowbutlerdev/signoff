@@ -6,8 +6,8 @@ import { classifyUnmatchedWithAi } from "../src/classifier/ai-models.js";
 import { autoCommitChanges } from "../src/git/committer.js";
 import {
   fetchGitHubAuditData,
-  verifyAnnotatedTagSignature,
   type GraphQLClient,
+  verifyAnnotatedTagSignature,
 } from "../src/github/fetcher.js";
 import { cleanupStaleAuditLogFiles } from "../src/index.js";
 
@@ -111,7 +111,10 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
         } as never;
       }
 
-      if (query.includes("ActiveReposPage") || query.includes("ViewerOrgRepos")) {
+      if (
+        query.includes("ActiveReposPage") ||
+        query.includes("ViewerOrgRepos")
+      ) {
         return {
           rateLimit: { remaining: 4797, resetAt: "2026-12-18T01:00:00Z" },
           viewer: {
@@ -271,7 +274,10 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
           },
         } as never;
       }
-      if (query.includes("ActiveReposPage") || query.includes("ViewerOrgRepos")) {
+      if (
+        query.includes("ActiveReposPage") ||
+        query.includes("ViewerOrgRepos")
+      ) {
         return {
           rateLimit: { remaining: 4797, resetAt: "2026-12-18T01:00:00Z" },
           viewer: {
@@ -487,12 +493,21 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
           },
         } as never;
       }
-      if (query.includes("ActiveReposPage") || query.includes("ViewerOrgRepos")) {
+      if (
+        query.includes("ActiveReposPage") ||
+        query.includes("ViewerOrgRepos")
+      ) {
         return {
           rateLimit: { remaining: 4797, resetAt: "2026-12-18T01:00:00Z" },
           viewer: {
-            repositories: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
-            organizations: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+            repositories: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
+            organizations: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
           },
         } as never;
       }
@@ -533,7 +548,10 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
                 },
               ],
             },
-            releases: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
+            releases: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [],
+            },
           },
         } as never;
       }
@@ -616,7 +634,9 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
       if (query.includes("RepoEnrichment")) {
         enrichmentCalls += 1;
       }
-      throw new Error(`Should not execute further queries once rate limit is low: ${query.slice(0, 60)}`);
+      throw new Error(
+        `Should not execute further queries once rate limit is low: ${query.slice(0, 60)}`
+      );
     };
 
     const data = await fetchGitHubAuditData({
@@ -640,8 +660,11 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
 
   it("marks releases with signed annotated or lightweight tags as SIGNED and keeps unsigned releases as RELEASED", async () => {
     const now = new Date("2026-12-18T00:00:00.000Z");
-    const verifiedCalls: Array<{ owner: string; repo: string; tagOid: string }> =
-      [];
+    const verifiedCalls: Array<{
+      owner: string;
+      repo: string;
+      tagOid: string;
+    }> = [];
 
     const mockClient: GraphQLClient = async (query, variables) => {
       if (query.includes("UserIdentity")) {
@@ -702,7 +725,10 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
           },
         } as never;
       }
-      if (query.includes("ActiveReposPage") || query.includes("ViewerOrgRepos")) {
+      if (
+        query.includes("ActiveReposPage") ||
+        query.includes("ViewerOrgRepos")
+      ) {
         return {
           rateLimit: { remaining: 4797, resetAt: "2026-12-18T01:00:00Z" },
           viewer: {
@@ -864,7 +890,9 @@ describe("GitHub Fetcher — Privacy Guard & Integration Branch Aggregation", ()
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response("Service Unavailable", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response("Service Unavailable", { status: 503 })
+      )
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ verification: { verified: true } }), {
           status: 200,
@@ -914,7 +942,9 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
         "telemetry-dark.svg": "new",
       });
 
-      expect(fs.existsSync(path.join(tmpDir, "audit-log-dark.svg"))).toBe(false);
+      expect(fs.existsSync(path.join(tmpDir, "audit-log-dark.svg"))).toBe(
+        false
+      );
       expect(fs.existsSync(path.join(tmpDir, "audit-log-row-5-dark.svg"))).toBe(
         false
       );
@@ -961,7 +991,9 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
     expect(okRes.get("r:1")).toEqual({ isHardening: true, badge: "SECURITY" });
     expect(okRes.get("r:2")).toEqual({ isHardening: false, badge: "FIX" });
 
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("ECONNRESET"));
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new Error("ECONNRESET")
+    );
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const errRes = await classifyUnmatchedWithAi({
       candidates: [{ id: "r:3", headline: "tighten retry bounds" }],
@@ -970,9 +1002,7 @@ describe("Stale Audit Log Cleanup & Optional AI Classifier", () => {
       model: "gpt-4o-mini",
     });
     expect(errRes.size).toBe(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("ECONNRESET")
-    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("ECONNRESET"));
 
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response("Forbidden", { status: 403 })

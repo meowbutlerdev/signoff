@@ -24,9 +24,9 @@ import { GITHUB_USER_AGENT, RATE_LIMIT_FLOOR, withRetry } from "./retry.js";
 import {
   discoverActiveReposStage,
   enrichSingleRepository,
+  type FetchContext,
   fetchContributionsStage,
   fetchMergedPrsStage,
-  type FetchContext,
   type GraphQLClient,
 } from "./stages.js";
 import {
@@ -49,7 +49,9 @@ export {
   isLocalVerifiedSignature,
 } from "./utils.js";
 
-export async function resolveViewerLogin(token: string): Promise<string | null> {
+export async function resolveViewerLogin(
+  token: string
+): Promise<string | null> {
   if (!token) return null;
   try {
     const client = graphql.defaults({
@@ -408,7 +410,8 @@ export async function fetchGitHubAuditData(
       const qualifyingReleases = releases.filter((rel) => {
         if (rel.isDraft) return false;
         const published = rel.publishedAt ?? rel.createdAt ?? "";
-        if (!published || published < fromIso || published > toIso) return false;
+        if (!published || published < fromIso || published > toIso)
+          return false;
         const isAuthoredByUser =
           (rel.author?.login ?? "").toLowerCase() === username.toLowerCase();
         return isAuthoredByUser || isOwnedRepo;
@@ -425,10 +428,14 @@ export async function fetchGitHubAuditData(
       inspectedRepoNames.add(repoKey);
 
       const rootNames = new Set(effectiveRootEntries.map((e) => e.name));
-      const rootTypes = new Map(effectiveRootEntries.map((e) => [e.name, e.type]));
+      const rootTypes = new Map(
+        effectiveRootEntries.map((e) => [e.name, e.type])
+      );
       const githubEntries = new Set(effectiveGithubEntries.map((e) => e.name));
       const srcEntries = new Set(effectiveSrcEntries.map((e) => e.name));
-      const srcTypes = new Map(effectiveSrcEntries.map((e) => [e.name, e.type]));
+      const srcTypes = new Map(
+        effectiveSrcEntries.map((e) => [e.name, e.type])
+      );
 
       const { hasCi, hasTests, hasAiGuardrail } = detectRepoGuardrails(
         rootNames,
@@ -655,7 +662,10 @@ export async function fetchGitHubAuditData(
             ? "SIGNED"
             : undefined;
       soloLogCandidates.push({
-        hash: shortHash(item.commit.abbreviatedOid, item.commit.messageHeadline),
+        hash: shortHash(
+          item.commit.abbreviatedOid,
+          item.commit.messageHeadline
+        ),
         badge: aiRes.badge,
         title: item.commit.messageHeadline,
         date: toYearMonth(item.commit.committedDate),

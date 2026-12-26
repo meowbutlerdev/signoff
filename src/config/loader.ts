@@ -9,11 +9,11 @@ import {
   ALL_LAYOUTS,
   ALL_MODULES,
   ALL_PERIOD_DISPLAY_TARGETS,
+  type AuditLogStrategy,
+  type AuditSourceType,
   DEFAULT_PERIOD_DISPLAY_COMPACT,
   DEFAULT_PERIOD_DISPLAY_FULL,
   DEFAULT_VERIFICATION_STATUSES,
-  type AuditLogStrategy,
-  type AuditSourceType,
   type KpiKey,
   type LayoutKey,
   type LookbackMonths,
@@ -67,7 +67,10 @@ const hexColorSchema = z
 
 const badgeNameSchema = z
   .string()
-  .regex(/^[A-Z0-9_-]{2,9}$/, "Badge name must be 2–9 uppercase characters (A-Z, 0-9, _, -)");
+  .regex(
+    /^[A-Z0-9_-]{2,9}$/,
+    "Badge name must be 2–9 uppercase characters (A-Z, 0-9, _, -)"
+  );
 
 const customBadgeSchema = z.object({
   name: badgeNameSchema,
@@ -82,9 +85,7 @@ const adrLogSchema = z.object({
     .optional(),
   badge: badgeNameSchema.default("ADR"),
   title: z.string().min(1).max(120),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}$/, "Date must follow YYYY-MM format"),
+  date: z.string().regex(/^\d{4}-\d{2}$/, "Date must follow YYYY-MM format"),
   repo: z.string().max(80).optional(),
   url: z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
@@ -163,7 +164,10 @@ export interface LoadConfigOptions {
   env?: NodeJS.ProcessEnv;
 }
 
-function readActionInput(env: NodeJS.ProcessEnv, name: string): string | undefined {
+function readActionInput(
+  env: NodeJS.ProcessEnv,
+  name: string
+): string | undefined {
   const key = `INPUT_${name.toUpperCase()}`;
   const value = env[key]?.trim();
   return value && value.length > 0 ? value : undefined;
@@ -233,7 +237,9 @@ export function parsePeriodDisplayInput(
   return Array.from(new Set(valid));
 }
 
-export function getDefaultPeriodDisplay(layout: LayoutKey): PeriodDisplayTarget[] {
+export function getDefaultPeriodDisplay(
+  layout: LayoutKey
+): PeriodDisplayTarget[] {
   return layout === "full"
     ? [...DEFAULT_PERIOD_DISPLAY_FULL]
     : [...DEFAULT_PERIOD_DISPLAY_COMPACT];
@@ -352,7 +358,9 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
   const env = options.env ?? process.env;
 
   const configRelPath =
-    readActionInput(env, "config_path") ?? env.SIGNOFF_CONFIG ?? "profile.config.yml";
+    readActionInput(env, "config_path") ??
+    env.SIGNOFF_CONFIG ??
+    "profile.config.yml";
   const configFullPath = path.resolve(cwd, configRelPath);
 
   let parsedYaml: z.infer<typeof yamlConfigSchema> = {};
@@ -366,7 +374,9 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
         const issues = result.error.issues
           .map((i) => `${i.path.join(".") || "root"}: ${i.message}`)
           .join("; ");
-        throw new Error(`Invalid profile.config.yml (${configRelPath}): ${issues}`);
+        throw new Error(
+          `Invalid profile.config.yml (${configRelPath}): ${issues}`
+        );
       }
       parsedYaml = result.data;
     }
@@ -477,10 +487,10 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
         ? Array.from(new Set(parsedYaml.period_display))
         : getDefaultPeriodDisplay(layout);
 
-  const modules =
-    parseModulesInput(readActionInput(env, "modules") ?? env.SIGNOFF_MODULES) ??
-    parsedYaml.modules ??
-    [...ALL_MODULES];
+  const modules = parseModulesInput(
+    readActionInput(env, "modules") ?? env.SIGNOFF_MODULES
+  ) ??
+    parsedYaml.modules ?? [...ALL_MODULES];
 
   const envPinKpis = parsePinKpisInput(
     readActionInput(env, "pin_kpis") ?? env.SIGNOFF_PIN_KPIS
@@ -504,7 +514,8 @@ export function loadConfig(options: LoadConfigOptions = {}): ProfileConfig {
     : [...ALL_AUDIT_SOURCES];
 
   const auditLogStrategy = parseAuditLogStrategy(
-    readActionInput(env, "audit_log_strategy") ?? env.SIGNOFF_AUDIT_LOG_STRATEGY,
+    readActionInput(env, "audit_log_strategy") ??
+      env.SIGNOFF_AUDIT_LOG_STRATEGY,
     parsedYaml.audit_log_strategy ?? "chronological"
   );
 

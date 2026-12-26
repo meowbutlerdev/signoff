@@ -123,7 +123,9 @@ function renderTelemetryAuditLog(
         idx > 0
           ? `<line x1="${padX + 12}" y1="${cy - 17}" x2="${width - padX - 12}" y2="${cy - 17}" stroke="${theme.borderMuted}" stroke-width="1"/>`
           : "";
-      rowsSvg.push(divider + renderTelemetryRowGroup(row, idx, cy, width, theme));
+      rowsSvg.push(
+        divider + renderTelemetryRowGroup(row, idx, cy, width, theme)
+      );
     });
   }
 
@@ -232,7 +234,9 @@ function renderPassportAuditLog(
         idx > 0
           ? `<line x1="${padX + 12}" y1="${cy - 17}" x2="${width - padX - 12}" y2="${cy - 17}" stroke="${theme.borderMuted}" stroke-width="1"/>`
           : "";
-      rowsSvg.push(divider + renderPassportRowGroup(row, idx, cy, width, theme));
+      rowsSvg.push(
+        divider + renderPassportRowGroup(row, idx, cy, width, theme)
+      );
     });
   }
 
@@ -262,7 +266,8 @@ function renderTerminalAuditLog(
   const cmdBlockH = 42;
   const lineHeight = 26;
   const footerH = 36;
-  const height = headerH + cmdBlockH + Math.max(1, logs.length) * lineHeight + footerH;
+  const height =
+    headerH + cmdBlockH + Math.max(1, logs.length) * lineHeight + footerH;
   const startY = headerH + 48;
   const titleX = padX + 4 + 60 + 74;
   const rightTagX = width - padX;

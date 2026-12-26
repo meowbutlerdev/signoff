@@ -9,13 +9,10 @@ import { autoCommitChanges } from "./git/committer.js";
 import { analyzeProfile } from "./github/analyzer.js";
 import { fetchGitHubAuditData } from "./github/fetcher.js";
 import {
-  updateReadmeFile,
   type ClickableAuditLogSliceMeta,
+  updateReadmeFile,
 } from "./readme/updater.js";
-import {
-  renderAuditLogSvg,
-  renderSplitAuditLogSvgs,
-} from "./svg/audit-log.js";
+import { renderAuditLogSvg, renderSplitAuditLogSvgs } from "./svg/audit-log.js";
 import { renderBentoSvg } from "./svg/bento.js";
 import { renderHeroSvg } from "./svg/hero.js";
 import { renderLedgerSvg } from "./svg/ledger.js";
@@ -25,8 +22,8 @@ import { renderTelemetrySvg } from "./svg/telemetry.js";
 import { renderTerminalSvg } from "./svg/terminal.js";
 import {
   ALL_MODULES,
-  LAYOUT_WIDTHS,
   type AnalyzedProfile,
+  LAYOUT_WIDTHS,
   type ModuleKey,
   type RenderTargetKey,
   type ThemeMode,
@@ -134,7 +131,8 @@ export function cleanupStaleAuditLogFiles(
   newFiles: Record<string, string>
 ): void {
   if (!fs.existsSync(absOutDir)) return;
-  const staleRe = /^audit-log(?:-(?:header|footer|row-\d+))?-(?:dark|light)\.svg$/;
+  const staleRe =
+    /^audit-log(?:-(?:header|footer|row-\d+))?-(?:dark|light)\.svg$/;
   for (const entry of fs.readdirSync(absOutDir)) {
     if (staleRe.test(entry) && !(entry in newFiles)) {
       try {

@@ -1,4 +1,4 @@
-import { getBadgeColors, getTheme } from "../theme/tokens.js";
+import { getBadgeColors, type getTheme } from "../theme/tokens.js";
 import type {
   AnalyzedProfile,
   AuditLogItem,

@@ -3,11 +3,7 @@ export type ThemeMode = "dark" | "light";
 export type AccentColorKey = "emerald" | "cyan" | "amber" | "crimson";
 
 export type KpiAccentKey =
-  | AccentColorKey
-  | "teal"
-  | "indigo"
-  | "violet"
-  | "orange";
+  AccentColorKey | "teal" | "indigo" | "violet" | "orange";
 
 export type LookbackMonths = number | "all";
 
@@ -19,7 +15,8 @@ export type ProfileBadge =
 
 export type StampState = "verified" | "pending" | "offline";
 
-export type LayoutKey = "telemetry" | "bento" | "passport" | "terminal" | "full";
+export type LayoutKey =
+  "telemetry" | "bento" | "passport" | "terminal" | "full";
 
 export const ALL_LAYOUTS: readonly LayoutKey[] = [
   "telemetry",
@@ -47,11 +44,7 @@ export const LAYOUT_WIDTHS: Record<LayoutKey, number> = {
 };
 
 export type PeriodDisplayTarget =
-  | "card"
-  | "hero"
-  | "ledger"
-  | "signoff"
-  | "readme";
+  "card" | "hero" | "ledger" | "signoff" | "readme";
 
 export const ALL_PERIOD_DISPLAY_TARGETS: readonly PeriodDisplayTarget[] = [
   "card",
@@ -118,11 +111,7 @@ export const ALL_KPI_KEYS: readonly KpiKey[] = [
 ] as const;
 
 export type VerificationStatusKey =
-  | "APPROVED"
-  | "MERGED"
-  | "CI PASSED"
-  | "SIGNED"
-  | "RELEASED";
+  "APPROVED" | "MERGED" | "CI PASSED" | "SIGNED" | "RELEASED";
 
 export const DEFAULT_VERIFICATION_STATUSES: readonly VerificationStatusKey[] = [
   "APPROVED",
@@ -132,13 +121,7 @@ export const DEFAULT_VERIFICATION_STATUSES: readonly VerificationStatusKey[] = [
 ] as const;
 
 export type BuiltInAuditBadgeType =
-  | "REVIEW"
-  | "FIX"
-  | "REFACTOR"
-  | "ADR"
-  | "RELEASE"
-  | "HARDEN"
-  | "SECURITY";
+  "REVIEW" | "FIX" | "REFACTOR" | "ADR" | "RELEASE" | "HARDEN" | "SECURITY";
 
 /**
  * Supports the 7 built-in badges plus user-defined custom uppercase badges (2-9 chars).
@@ -204,8 +187,6 @@ export interface ProfileConfig {
   excludeKeywords: string[];
   adrLogs: AdrLogEntry[];
 }
-
-
 
 export interface AuditLogItem {
   hash: string;

@@ -1,11 +1,7 @@
 import { getAccentColor, getTheme, SVG_WIDTH } from "../theme/tokens.js";
 import type { AnalyzedProfile, ThemeMode } from "../types.js";
 import { optimizeSvg } from "./optimizer.js";
-import {
-  escapeXml,
-  renderSvgDocument,
-  truncateMono,
-} from "./primitives.js";
+import { escapeXml, renderSvgDocument, truncateMono } from "./primitives.js";
 
 export function renderLedgerSvg(
   profile: AnalyzedProfile,

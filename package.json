@@ -10,6 +10,9 @@
     "build:debug": "esbuild src/index.ts --bundle --minify --platform=node --target=node24 --format=cjs --outfile=dist/index.cjs --sourcemap",
     "build:playground": "node scripts/build-playground.mjs",
     "typecheck": "tsc --noEmit && tsc -p playground/tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:smoke": "node scripts/smoke-test-bundle.mjs",
@@ -37,6 +40,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.0.0",
     "esbuild": "^0.25.0",

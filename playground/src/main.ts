@@ -14,15 +14,15 @@ import { renderTerminalSvg } from "../../src/svg/terminal.js";
 import {
   ALL_AUDIT_SOURCES,
   ALL_MODULES,
-  DEFAULT_PERIOD_DISPLAY_COMPACT,
-  DEFAULT_PERIOD_DISPLAY_FULL,
-  DEFAULT_VERIFICATION_STATUSES,
-  LAYOUT_WIDTHS,
   type AnalyzedProfile,
   type AuditLogItem,
   type AuditLogStrategy,
   type AuditSourceType,
+  DEFAULT_PERIOD_DISPLAY_COMPACT,
+  DEFAULT_PERIOD_DISPLAY_FULL,
+  DEFAULT_VERIFICATION_STATUSES,
   type KpiKey,
+  LAYOUT_WIDTHS,
   type LayoutKey,
   type LookbackMonths,
   type ModuleKey,
@@ -192,7 +192,10 @@ function syncPeriodOptions(): void {
   const options =
     state.layout === "full" ? PERIOD_OPTIONS_FULL : PERIOD_OPTIONS_COMPACT;
   periodEl.innerHTML = options
-    .map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`)
+    .map(
+      (o) =>
+        `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`
+    )
     .join("");
   const valid = options.some((o) => o.value === state.periodChoice);
   if (!valid) {
@@ -341,7 +344,7 @@ function renderTargetHtml(
         const rowItem = profile.auditLogs[idx - 1];
         const dest = rowItem
           ? buildMockPreviewDestination(rowItem, profile.username)
-          : part.url ?? "";
+          : (part.url ?? "");
         const isRealUrl = Boolean(part.url);
         return `<div class="audit-slice audit-slice-clickable" data-row-dest="${escapeHtml(dest)}" data-row-live="${isRealUrl ? "1" : "0"}" title="Click to preview row link: ${escapeHtml(dest)}">${part.svg}</div>`;
       })
@@ -648,7 +651,10 @@ function render(): void {
   const config: ProfileConfig = {
     username: raw.username,
     title: state.title.trim() || undefined,
-    bio: state.layout === "full" && state.bio.trim() ? state.bio.trim() : undefined,
+    bio:
+      state.layout === "full" && state.bio.trim()
+        ? state.bio.trim()
+        : undefined,
     statusText: state.statusText.trim() || "AUDITING PRODUCTION",
     layout: state.layout,
     includeAuditLog: state.includeAuditLog,
@@ -785,7 +791,9 @@ async function detectLocalCapabilities(): Promise<void> {
       state.liveUsername = data.defaultUser ?? "";
       const liveBtn = document.getElementById("btn-live-mode")!;
       liveBtn.classList.remove("hidden");
-      const input = document.getElementById("live-username") as HTMLInputElement;
+      const input = document.getElementById(
+        "live-username"
+      ) as HTMLInputElement;
       input.value = state.liveUsername;
     }
   } catch {
@@ -794,19 +802,24 @@ async function detectLocalCapabilities(): Promise<void> {
 }
 
 function bindEvents(): void {
-  document.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.scenario = btn.dataset.scenario as "collaborator" | "solo" | "live";
-      state.notice = "";
-      document
-        .querySelectorAll("[data-scenario]")
-        .forEach((b) => b.classList.toggle("active", b === btn));
-      render();
-      if (state.scenario === "live" && !state.liveRaw && state.liveUsername) {
-        void fetchLiveData(false);
-      }
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-scenario]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.scenario = btn.dataset.scenario as
+          | "collaborator"
+          | "solo"
+          | "live";
+        state.notice = "";
+        document.querySelectorAll("[data-scenario]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        render();
+        if (state.scenario === "live" && !state.liveRaw && state.liveUsername) {
+          void fetchLiveData(false);
+        }
+      });
     });
-  });
 
   document.getElementById("btn-live-load")!.addEventListener("click", () => {
     const input = document.getElementById("live-username") as HTMLInputElement;
@@ -820,36 +833,42 @@ function bindEvents(): void {
     void fetchLiveData(true);
   });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-layout]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.layout = btn.dataset.layout as LayoutKey;
-      document
-        .querySelectorAll("[data-layout]")
-        .forEach((b) => b.classList.toggle("active", b === btn));
-      syncPeriodOptions();
-      render();
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-layout]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.layout = btn.dataset.layout as LayoutKey;
+        document.querySelectorAll("[data-layout]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        syncPeriodOptions();
+        render();
+      });
     });
-  });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-theme-view]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.themeView = btn.dataset.themeView as "split" | "dark" | "light";
-      document
-        .querySelectorAll("[data-theme-view]")
-        .forEach((b) => b.classList.toggle("active", b === btn));
-      render();
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-theme-view]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.themeView = btn.dataset.themeView as "split" | "dark" | "light";
+        document.querySelectorAll("[data-theme-view]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        render();
+      });
     });
-  });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-code-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.codeTab = btn.dataset.codeTab as "workflow" | "config" | "readme";
-      document
-        .querySelectorAll("[data-code-tab]")
-        .forEach((b) => b.classList.toggle("active", b === btn));
-      render();
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-code-tab]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.codeTab = btn.dataset.codeTab as "workflow" | "config" | "readme";
+        document.querySelectorAll("[data-code-tab]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        render();
+      });
     });
-  });
 
   const bindCheckbox = (id: string, onChange: (checked: boolean) => void) => {
     const el = document.getElementById(id) as HTMLInputElement;
@@ -871,9 +890,11 @@ function bindEvents(): void {
   document.querySelectorAll<HTMLInputElement>("[data-module]").forEach((el) => {
     el.addEventListener("change", () => {
       const active: ModuleKey[] = [];
-      document.querySelectorAll<HTMLInputElement>("[data-module]").forEach((cb) => {
-        if (cb.checked) active.push(cb.dataset.module as ModuleKey);
-      });
+      document
+        .querySelectorAll<HTMLInputElement>("[data-module]")
+        .forEach((cb) => {
+          if (cb.checked) active.push(cb.dataset.module as ModuleKey);
+        });
       if (active.length === 0) {
         el.checked = true;
         return;
@@ -886,9 +907,11 @@ function bindEvents(): void {
   document.querySelectorAll<HTMLInputElement>("[data-source]").forEach((el) => {
     el.addEventListener("change", () => {
       const active: AuditSourceType[] = [];
-      document.querySelectorAll<HTMLInputElement>("[data-source]").forEach((cb) => {
-        if (cb.checked) active.push(cb.dataset.source as AuditSourceType);
-      });
+      document
+        .querySelectorAll<HTMLInputElement>("[data-source]")
+        .forEach((cb) => {
+          if (cb.checked) active.push(cb.dataset.source as AuditSourceType);
+        });
       if (active.length === 0) {
         el.checked = true;
         return;
@@ -898,10 +921,14 @@ function bindEvents(): void {
     });
   });
 
-  const lookbackEl = document.getElementById("opt-lookback") as HTMLSelectElement;
+  const lookbackEl = document.getElementById(
+    "opt-lookback"
+  ) as HTMLSelectElement;
   lookbackEl.addEventListener("change", () => {
     state.lookbackMonths =
-      lookbackEl.value === "all" ? "all" : Number.parseInt(lookbackEl.value, 10);
+      lookbackEl.value === "all"
+        ? "all"
+        : Number.parseInt(lookbackEl.value, 10);
     render();
     if (state.scenario === "live" && state.liveUsername) {
       void fetchLiveData(false);
@@ -914,7 +941,9 @@ function bindEvents(): void {
     render();
   });
 
-  const limitEl = document.getElementById("opt-audit-limit") as HTMLInputElement;
+  const limitEl = document.getElementById(
+    "opt-audit-limit"
+  ) as HTMLInputElement;
   const limitVal = document.getElementById("audit-limit-val")!;
   limitEl.addEventListener("input", () => {
     state.auditLogLimit = Number.parseInt(limitEl.value, 10);
@@ -930,23 +959,25 @@ function bindEvents(): void {
     render();
   });
 
-  document.querySelectorAll<HTMLInputElement>("[data-pin-kpi]").forEach((el) => {
-    el.addEventListener("change", () => {
-      const key = el.dataset.pinKpi as KpiKey;
-      if (el.checked) {
-        if (state.pinKpis.length >= 4) {
-          el.checked = false;
-          return;
+  document
+    .querySelectorAll<HTMLInputElement>("[data-pin-kpi]")
+    .forEach((el) => {
+      el.addEventListener("change", () => {
+        const key = el.dataset.pinKpi as KpiKey;
+        if (el.checked) {
+          if (state.pinKpis.length >= 4) {
+            el.checked = false;
+            return;
+          }
+          if (!state.pinKpis.includes(key)) {
+            state.pinKpis = [...state.pinKpis, key];
+          }
+        } else {
+          state.pinKpis = state.pinKpis.filter((k) => k !== key);
         }
-        if (!state.pinKpis.includes(key)) {
-          state.pinKpis = [...state.pinKpis, key];
-        }
-      } else {
-        state.pinKpis = state.pinKpis.filter((k) => k !== key);
-      }
-      render();
+        render();
+      });
     });
-  });
 
   const titleEl = document.getElementById("opt-title") as HTMLInputElement;
   titleEl.addEventListener("input", () => {
@@ -966,23 +997,25 @@ function bindEvents(): void {
     render();
   });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = btn.dataset.preset ?? "github";
-      const palette = COLOR_PRESETS[key];
-      if (palette) {
-        applyColorPalette(palette, key);
-      }
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-preset]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.preset ?? "github";
+        const palette = COLOR_PRESETS[key];
+        if (palette) {
+          applyColorPalette(palette, key);
+        }
+      });
     });
-  });
 
   (Object.keys(DEFAULT_COLORS) as Array<keyof ColorPalette>).forEach((key) => {
     const el = document.getElementById(`color-${key}`) as HTMLInputElement;
     el.addEventListener("input", () => {
       state.colors[key] = el.value.toUpperCase();
-      document
-        .querySelectorAll("[data-preset]")
-        .forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll("[data-preset]").forEach((b) => {
+        b.classList.remove("active");
+      });
       render();
     });
   });

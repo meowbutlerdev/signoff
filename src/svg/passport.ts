@@ -1,8 +1,8 @@
 import { getAccentColor, getTheme } from "../theme/tokens.js";
 import {
-  LAYOUT_WIDTHS,
   type AnalyzedProfile,
   type KpiAccentKey,
+  LAYOUT_WIDTHS,
   type ThemeMode,
 } from "../types.js";
 import { optimizeSvg } from "./optimizer.js";
@@ -53,7 +53,8 @@ function buildPassportRows(profile: AnalyzedProfile): PassportRow[] {
     governanceVal = parts.join(" · ");
     governanceVerified = true;
   } else if (v.ciChecksPassed > 0) {
-    const rate = v.ciPassRate !== null ? ` (${v.ciPassRate.toFixed(1)}% pass)` : "";
+    const rate =
+      v.ciPassRate !== null ? ` (${v.ciPassRate.toFixed(1)}% pass)` : "";
     governanceVal = `${fmt(v.ciChecksPassed)}/${fmt(v.ciChecksTotal)} CI checks passed${rate}`;
     governanceVerified = true;
   } else {

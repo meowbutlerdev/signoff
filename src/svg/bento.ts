@@ -1,8 +1,8 @@
 import { getAccentColor, getTheme } from "../theme/tokens.js";
 import {
-  LAYOUT_WIDTHS,
   type AnalyzedProfile,
   type KpiAccentKey,
+  LAYOUT_WIDTHS,
   type ThemeMode,
 } from "../types.js";
 import { optimizeSvg } from "./optimizer.js";
@@ -40,7 +40,12 @@ function buildBentoCandidates(profile: AnalyzedProfile): BentoSignal[] {
     v.releaseReposCount === 1 &&
     v.latestPublicReleaseTag &&
     v.latestPublicReleaseRepo
-      ? formatReleaseRepoTag(v.latestPublicReleaseRepo, v.latestPublicReleaseTag, 28, " ")
+      ? formatReleaseRepoTag(
+          v.latestPublicReleaseRepo,
+          v.latestPublicReleaseTag,
+          28,
+          " "
+        )
       : v.releaseReposCount > 0
         ? `across ${fmt(v.releaseReposCount)} ${v.releaseReposCount === 1 ? "repo" : "repos"}`
         : "published releases";
@@ -313,7 +318,10 @@ export function renderBentoSvg(
       const isLast = idx === profile.workMixSegments.length - 1;
       const rw = isLast
         ? Math.max(3, miniBarX + miniBarW - cx)
-        : Math.max(4, Math.round((seg.count / profile.workMixTotal) * miniBarW));
+        : Math.max(
+            4,
+            Math.round((seg.count / profile.workMixTotal) * miniBarW)
+          );
       parts.push(
         `<rect x="${cx.toFixed(1)}" y="${miniBarY}" width="${rw.toFixed(1)}" height="${miniBarH}" fill="${accent.fg}"/>`
       );

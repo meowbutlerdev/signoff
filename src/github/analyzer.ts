@@ -327,7 +327,10 @@ function inferSource(
   if (item.badge === "ADR") return "adr";
   if (item.badge === "REVIEW") return "review";
   if (item.badge === "RELEASE") return "release";
-  if (item.verificationTag === "MERGED" || item.verificationStatus === "MERGED") {
+  if (
+    item.verificationTag === "MERGED" ||
+    item.verificationStatus === "MERGED"
+  ) {
     return "pr";
   }
   return "commit";
@@ -473,7 +476,8 @@ function buildUnifiedAuditLogs(
         prHashesByRepo.has(`${repoKey}::${item.hash.toLowerCase()}`);
       const commitPrNum = extractPrNumberFromCommitTitle(item.title);
       const matchesPrNumber =
-        commitPrNum !== null && prNumbersByRepo.has(`${repoKey}::#${commitPrNum}`);
+        commitPrNum !== null &&
+        prNumbersByRepo.has(`${repoKey}::#${commitPrNum}`);
       const normTitle = normalizeAuditTitle(item.title);
       const commitTs = parseSortTimestampMs(item.sortKey);
       const matchingPrTimestamps =
@@ -651,7 +655,9 @@ function resolveDetectedGuardrailRules(raw: RawGitHubData): string[] {
   const explicit = raw.solo.detectedGuardrailRules;
   if (explicit && explicit.length > 0) {
     const unique = Array.from(new Set(explicit));
-    const specific = unique.filter((rule) => !GENERIC_GUARDRAIL_CHIPS.has(rule));
+    const specific = unique.filter(
+      (rule) => !GENERIC_GUARDRAIL_CHIPS.has(rule)
+    );
     // When specific AI guardrail files exist, avoid duplicating generic CI/Tests
     // chips that are already shown in the breakdown summary directly above.
     return specific.length > 0 ? specific : unique;
@@ -691,7 +697,9 @@ export function analyzeProfile(
   raw: RawGitHubData,
   config: ProfileConfig
 ): AnalyzedProfile {
-  const pinKpis = config.pinKpis ? Array.from(new Set(config.pinKpis)).slice(0, 4) : [];
+  const pinKpis = config.pinKpis
+    ? Array.from(new Set(config.pinKpis)).slice(0, 4)
+    : [];
   const profileBadge = inferProfileBadge(raw);
   const stampState = inferStampState(raw);
   const kpis = selectDynamicTop4Kpis(raw, pinKpis);
