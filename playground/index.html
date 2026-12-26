@@ -41,7 +41,17 @@
           <div class="live-input-row">
             <input type="text" id="live-username" placeholder="GitHub username" aria-label="GitHub username" />
             <button type="button" id="btn-live-load" class="mini-btn">Load</button>
-            <button type="button" id="btn-live-refresh" class="mini-btn" title="Bypass 2m cache">↻</button>
+            <button type="button" id="btn-live-refresh" class="mini-btn" title="Bypass cache">↻</button>
+          </div>
+          <div class="live-token-row hidden" id="live-token-row">
+            <input
+              type="password"
+              id="live-token"
+              placeholder="Optional GitHub PAT (in-memory only)"
+              aria-label="Optional GitHub Personal Access Token"
+              autocomplete="off"
+              spellcheck="false"
+            />
           </div>
           <p class="hint-text" id="live-status-text"></p>
         </div>
