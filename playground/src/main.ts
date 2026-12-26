@@ -12,68 +12,45 @@ import { renderSignoffSvg } from "../../src/svg/signoff.js";
 import { renderTelemetrySvg } from "../../src/svg/telemetry.js";
 import { renderTerminalSvg } from "../../src/svg/terminal.js";
 import {
+  type AccentColorKey,
   ALL_AUDIT_SOURCES,
   ALL_MODULES,
   type AnalyzedProfile,
   type AuditLogItem,
   type AuditLogStrategy,
   type AuditSourceType,
-  DEFAULT_PERIOD_DISPLAY_COMPACT,
-  DEFAULT_PERIOD_DISPLAY_FULL,
+  type CustomBadgeRule,
   DEFAULT_VERIFICATION_STATUSES,
   type KpiKey,
   LAYOUT_WIDTHS,
   type LayoutKey,
-  type LookbackMonths,
   type ModuleKey,
-  type PeriodDisplayTarget,
   type ProfileConfig,
   type RawGitHubData,
   type RenderTargetKey,
   type ThemeMode,
+  type VerificationStatusKey,
 } from "../../src/types.js";
-
-type ColorPalette = {
-  emerald: string;
-  cyan: string;
-  amber: string;
-  crimson: string;
-};
-
-const COLOR_PRESETS: Record<string, ColorPalette> = {
-  github: {
-    emerald: "#3FB950",
-    cyan: "#58A6FF",
-    amber: "#D29922",
-    crimson: "#F85149",
-  },
-  nord: {
-    emerald: "#A3BE8C",
-    cyan: "#88C0D0",
-    amber: "#EBCB8B",
-    crimson: "#BF616A",
-  },
-  tokyo: {
-    emerald: "#9ECE6A",
-    cyan: "#7AA2F7",
-    amber: "#E0AF68",
-    crimson: "#F7768E",
-  },
-  catppuccin: {
-    emerald: "#A6E3A1",
-    cyan: "#89B4FA",
-    amber: "#F9E2AF",
-    crimson: "#F38BA8",
-  },
-  mono: {
-    emerald: "#D0D7DE",
-    cyan: "#8B949E",
-    amber: "#A8B1BC",
-    crimson: "#6E7681",
-  },
-};
-
-const DEFAULT_COLORS = COLOR_PRESETS.github;
+import {
+  ACCENT_COLOR_KEYS,
+  AI_PROVIDER_PRESETS,
+  buildProfileConfigYaml,
+  buildWorkflowYaml,
+  COLOR_PRESETS,
+  type ColorPalette,
+  DEFAULT_COLORS,
+  deserializeQueryToPatch,
+  getCleanStatusLabels,
+  getCustomColors,
+  getDownloadFilename,
+  isAuditLogVisible,
+  isValidBadgeName,
+  needsProfileConfigFile,
+  type PlaygroundShareState,
+  resolvePeriodDisplay,
+  sanitizeBadgeName,
+  serializeStateToQuery,
+} from "./config-share.js";
 
 function pickOffPeakCron(): string {
   const offPeakMinutes = Array.from({ length: 58 }, (_, i) => i + 1).filter(
@@ -87,24 +64,20 @@ function pickOffPeakCron(): string {
 
 const DEFAULT_OFFPEAK_CRON = pickOffPeakCron();
 
-interface PlaygroundState {
-  scenario: "collaborator" | "solo" | "live";
-  layout: LayoutKey;
-  includeAuditLog: boolean;
-  clickableAuditLog: boolean;
-  modules: ModuleKey[];
-  auditLogSources: AuditSourceType[];
-  auditLogStrategy: AuditLogStrategy;
-  pinKpis: KpiKey[];
-  lookbackMonths: LookbackMonths;
-  periodChoice: string;
-  auditLogLimit: number;
-  includePrivateStats: boolean;
-  title: string;
-  bio: string;
-  statusText: string;
-  colors: ColorPalette;
-  themeView: "split" | "dark" | "light";
+const BADGE_PRESETS: Record<string, CustomBadgeRule> = {
+  perf: {
+    name: "PERF",
+    color: "cyan",
+    keywords: ["perf:", "latency", "benchmark"],
+  },
+  infra: {
+    name: "INFRA",
+    color: "amber",
+    keywords: ["infra:", "docker", "terraform"],
+  },
+};
+
+interface PlaygroundState extends PlaygroundShareState {
   codeTab: "workflow" | "config" | "readme";
   liveAvailable: boolean;
   liveUsername: string;
@@ -130,6 +103,11 @@ const state: PlaygroundState = {
   bio: "",
   statusText: "AUDITING PRODUCTION",
   colors: { ...DEFAULT_COLORS },
+  statusLabels: {},
+  customBadges: [],
+  aiClassifier: false,
+  aiBaseUrl: AI_PROVIDER_PRESETS.gemini.baseUrl,
+  aiModel: AI_PROVIDER_PRESETS.gemini.model,
   themeView: "split",
   codeTab: "workflow",
   liveAvailable: false,
@@ -142,7 +120,8 @@ const state: PlaygroundState = {
 let toastTimer: number | undefined;
 
 function showRowPreviewToast(dest: string): void {
-  const el = document.getElementById("link-toast")!;
+  const el = document.getElementById("link-toast");
+  if (!el) return;
   const titleEl = document.createElement("strong");
   titleEl.textContent = "Clickable row preview";
   const br = document.createElement("br");
@@ -188,7 +167,10 @@ const PERIOD_OPTIONS_FULL: Array<{ value: string; label: string }> = [
 ];
 
 function syncPeriodOptions(): void {
-  const periodEl = document.getElementById("opt-period") as HTMLSelectElement;
+  const periodEl = document.getElementById(
+    "opt-period"
+  ) as HTMLSelectElement | null;
+  if (!periodEl) return;
   const options =
     state.layout === "full" ? PERIOD_OPTIONS_FULL : PERIOD_OPTIONS_COMPACT;
   periodEl.innerHTML = options
@@ -202,46 +184,6 @@ function syncPeriodOptions(): void {
     state.periodChoice = "default";
   }
   periodEl.value = state.periodChoice;
-}
-
-function resolvePeriodDisplay(): PeriodDisplayTarget[] {
-  if (state.periodChoice === "default") {
-    return state.layout === "full"
-      ? [...DEFAULT_PERIOD_DISPLAY_FULL]
-      : [...DEFAULT_PERIOD_DISPLAY_COMPACT];
-  }
-  if (state.periodChoice === "none") return [];
-  return state.periodChoice.split(",") as PeriodDisplayTarget[];
-}
-
-function getCustomColors(): ProfileConfig["colors"] | undefined {
-  const overrides: NonNullable<ProfileConfig["colors"]> = {};
-  let hasAny = false;
-  (Object.keys(DEFAULT_COLORS) as Array<keyof ColorPalette>).forEach((k) => {
-    if (state.colors[k].toUpperCase() !== DEFAULT_COLORS[k].toUpperCase()) {
-      overrides[k] = state.colors[k].toUpperCase();
-      hasAny = true;
-    }
-  });
-  return hasAny ? overrides : undefined;
-}
-
-function isAuditLogVisible(): boolean {
-  if (state.layout === "full") {
-    return state.modules.includes("audit-log");
-  }
-  return state.includeAuditLog;
-}
-
-function needsProfileConfigFile(): boolean {
-  return Boolean(
-    getCustomColors() ||
-      state.title.trim() ||
-      (state.layout === "full" && state.bio.trim()) ||
-      (state.statusText.trim() &&
-        state.statusText.trim() !== "AUDITING PRODUCTION") ||
-      state.auditLogSources.length < ALL_AUDIT_SOURCES.length
-  );
 }
 
 function buildMockPreviewDestination(
@@ -260,7 +202,7 @@ function buildMockPreviewDestination(
     return `github.com/${repoPath}/pull/${item.hash.slice(0, 4)}`;
   }
   if (item.badge === "ADR") {
-    return `adr_logs[].url (custom link)`;
+    return "adr_logs[].url (custom link)";
   }
   return `github.com/${repoPath}/commit/${item.hash}`;
 }
@@ -389,151 +331,11 @@ function resolveTargets(): RenderTargetKey[] {
   return state.includeAuditLog ? [state.layout, "audit-log"] : [state.layout];
 }
 
-function buildWorkflowYaml(): string {
-  const withLines: string[] = [];
-  if (state.includePrivateStats) {
-    withLines.push(`          github_token: \${{ secrets.GH_PAT }}`);
-    withLines.push(`          has_pat: "true"`);
-    withLines.push(`          include_private_stats: "true"`);
-  }
-  if (state.layout !== "telemetry") {
-    withLines.push(`          layout: "${state.layout}"`);
-  }
-  if (state.layout !== "full" && state.includeAuditLog) {
-    withLines.push(`          include_audit_log: "true"`);
-  }
-  if (isAuditLogVisible() && !state.clickableAuditLog) {
-    withLines.push(`          clickable_audit_log: "false"`);
-  }
-  if (
-    state.layout === "full" &&
-    state.modules.length > 0 &&
-    state.modules.length < ALL_MODULES.length
-  ) {
-    withLines.push(`          modules: "${state.modules.join(",")}"`);
-  }
-  if (state.periodChoice !== "default") {
-    withLines.push(`          period_display: "${state.periodChoice}"`);
-  }
-  if (isAuditLogVisible() && state.auditLogLimit !== 5) {
-    withLines.push(`          audit_log_limit: "${state.auditLogLimit}"`);
-  }
-  if (isAuditLogVisible() && state.auditLogStrategy !== "chronological") {
-    withLines.push(`          audit_log_strategy: "${state.auditLogStrategy}"`);
-  }
-  if (
-    (state.layout === "telemetry" ||
-      state.layout === "bento" ||
-      state.layout === "full") &&
-    state.pinKpis.length > 0
-  ) {
-    withLines.push(`          pin_kpis: "${state.pinKpis.join(",")}"`);
-  }
-  if (state.lookbackMonths !== 12) {
-    withLines.push(`          lookback_months: "${state.lookbackMonths}"`);
-  }
-  withLines.push(`          auto_commit: "true"`);
-
-  return [
-    `name: Update Signoff Profile`,
-    ``,
-    `on:`,
-    `  schedule:`,
-    `    # Off-peak UTC schedule (avoid 00:00 UTC, which GitHub Actions may delay or drop)`,
-    `    - cron: "${DEFAULT_OFFPEAK_CRON}"`,
-    `  workflow_dispatch:`,
-    ``,
-    `permissions:`,
-    `  contents: write`,
-    ``,
-    `jobs:`,
-    `  signoff:`,
-    `    runs-on: ubuntu-latest`,
-    `    steps:`,
-    `      - uses: actions/checkout@v5`,
-    `      - uses: meowbutlerdev/signoff@v1`,
-    `        with:`,
-    ...withLines,
-  ].join("\n");
-}
-
-function buildProfileConfigYaml(): string {
-  const lines: string[] = [
-    `# Save as profile.config.yml at the root of <username>/<username>`,
-  ];
-
-  const title = state.title.trim();
-  const bio = state.bio.trim();
-  const status = state.statusText.trim();
-  const customColors = getCustomColors();
-
-  if (title) {
-    lines.push(`title: ${JSON.stringify(title)}`);
-  }
-  if (state.layout === "full" && bio) {
-    lines.push(`bio: ${JSON.stringify(bio)}`);
-  }
-  if (status && status !== "AUDITING PRODUCTION") {
-    lines.push(`status: ${JSON.stringify(status)}`);
-  }
-  lines.push(`layout: "${state.layout}"`);
-
-  if (state.layout !== "full" && state.includeAuditLog) {
-    lines.push(`include_audit_log: true`);
-  }
-  if (isAuditLogVisible() && !state.clickableAuditLog) {
-    lines.push(`clickable_audit_log: false`);
-  }
-  if (state.layout === "full" && state.modules.length < ALL_MODULES.length) {
-    lines.push(`modules: [${state.modules.join(", ")}]`);
-  }
-  if (state.periodChoice !== "default") {
-    const targets = resolvePeriodDisplay();
-    lines.push(`period_display: [${targets.join(", ")}]`);
-  }
-  if (state.lookbackMonths !== 12) {
-    lines.push(
-      `lookback_months: ${state.lookbackMonths === "all" ? '"all"' : state.lookbackMonths}`
-    );
-  }
-  if (state.includePrivateStats) {
-    lines.push(`include_private_stats: true`);
-  }
-  if (isAuditLogVisible() && state.auditLogLimit !== 5) {
-    lines.push(`audit_log_limit: ${state.auditLogLimit}`);
-  }
-  if (isAuditLogVisible() && state.auditLogStrategy !== "chronological") {
-    lines.push(`audit_log_strategy: "${state.auditLogStrategy}"`);
-  }
-  if (
-    isAuditLogVisible() &&
-    state.auditLogSources.length < ALL_AUDIT_SOURCES.length
-  ) {
-    lines.push(`audit_log_sources: [${state.auditLogSources.join(", ")}]`);
-  }
-  if (
-    (state.layout === "telemetry" ||
-      state.layout === "bento" ||
-      state.layout === "full") &&
-    state.pinKpis.length > 0
-  ) {
-    lines.push(`pin_kpis: [${state.pinKpis.join(", ")}]`);
-  }
-  if (customColors) {
-    lines.push(`colors:`);
-    for (const [key, val] of Object.entries(customColors)) {
-      if (val) lines.push(`  ${key}: "${val}"`);
-    }
-  }
-
-  return lines.join("\n");
-}
-
 function buildReadmeSnippet(): string {
   return [
-    `<!-- Optional: place these markers anywhere in your profile README.md -->`,
-    `<!-- SIGNOFF-PROFILE:START -->`,
-    `<!-- SIGNOFF-PROFILE:END -->`,
+    "<!-- Optional: place these markers anywhere in your profile README.md -->",
+    "<!-- SIGNOFF-PROFILE:START -->",
+    "<!-- SIGNOFF-PROFILE:END -->",
   ].join("\n");
 }
 
@@ -558,8 +360,8 @@ async function fetchLiveData(refresh = false): Promise<void> {
   }
 
   state.liveLoading = true;
-  const statusEl = document.getElementById("live-status-text")!;
-  statusEl.textContent = `Fetching @${user}...`;
+  const statusEl = document.getElementById("live-status-text");
+  if (statusEl) statusEl.textContent = `Fetching @${user}...`;
 
   try {
     const params = new URLSearchParams({
@@ -577,19 +379,21 @@ async function fetchLiveData(refresh = false): Promise<void> {
 
     if (!res.ok || !payload.raw) {
       state.notice = payload.error ?? "Failed to fetch live GitHub data.";
-      statusEl.textContent = "Live fetch failed.";
+      if (statusEl) statusEl.textContent = "Live fetch failed.";
     } else {
       state.liveRaw = payload.raw;
       state.notice =
         payload.warnings && payload.warnings.length > 0
           ? payload.warnings.join(" | ")
           : "";
-      statusEl.textContent = `Loaded @${payload.raw.username} (${payload.raw.solo.inspectedReposCount} repos, ${payload.raw.solo.inspectedCommits} commits)`;
+      if (statusEl) {
+        statusEl.textContent = `Loaded @${payload.raw.username} (${payload.raw.solo.inspectedReposCount} repos, ${payload.raw.solo.inspectedCommits} commits)`;
+      }
     }
   } catch (err) {
     state.notice =
       err instanceof Error ? err.message : "Network error fetching live data.";
-    statusEl.textContent = "Live fetch failed.";
+    if (statusEl) statusEl.textContent = "Live fetch failed.";
   } finally {
     state.liveLoading = false;
     render();
@@ -632,21 +436,87 @@ function bindPreviewRowClicks(): void {
     });
 }
 
+function renderCustomBadgesList(): void {
+  const container = document.getElementById("custom-badges-list");
+  if (!container) return;
+  container.replaceChildren();
+
+  for (const [idx, badge] of state.customBadges.entries()) {
+    const chip = document.createElement("div");
+    chip.className = "badge-chip";
+
+    const meta = document.createElement("div");
+    meta.className = "badge-chip-meta";
+
+    const title = document.createElement("span");
+    title.className = "badge-chip-title";
+    title.textContent = `${badge.name} (${badge.color})`;
+    title.style.color = state.colors[badge.color];
+
+    const keywords = document.createElement("span");
+    keywords.className = "badge-chip-keywords";
+    keywords.textContent = badge.keywords.join(", ");
+
+    meta.append(title, keywords);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "badge-remove-btn";
+    removeBtn.setAttribute("aria-label", `Remove ${badge.name} badge`);
+    removeBtn.textContent = "×";
+    removeBtn.addEventListener("click", () => {
+      state.customBadges = state.customBadges.filter((_, i) => i !== idx);
+      render();
+    });
+
+    chip.append(meta, removeBtn);
+    container.append(chip);
+  }
+}
+
+function addOrReplaceCustomBadge(rule: CustomBadgeRule): void {
+  const existingIdx = state.customBadges.findIndex((b) => b.name === rule.name);
+  if (existingIdx >= 0) {
+    const next = [...state.customBadges];
+    next[existingIdx] = rule;
+    state.customBadges = next;
+  } else if (state.customBadges.length < 8) {
+    state.customBadges = [...state.customBadges, rule];
+  }
+  render();
+}
+
+function getActiveCodeOutput(): string {
+  if (state.codeTab === "workflow") {
+    return buildWorkflowYaml(state, DEFAULT_OFFPEAK_CRON);
+  }
+  if (state.codeTab === "config") {
+    return buildProfileConfigYaml(state);
+  }
+  return buildReadmeSnippet();
+}
+
 function render(): void {
   const raw = getActiveRawData();
   const isLive = state.scenario === "live" && Boolean(state.liveRaw);
 
-  const badgeEl = document.getElementById("mode-badge")!;
-  badgeEl.textContent = isLive ? `LIVE · @${raw.username}` : "MOCK";
-  badgeEl.className = `mode-badge ${isLive ? "badge-live" : "badge-mock"}`;
-
-  const noticeEl = document.getElementById("notice-banner")!;
-  if (state.notice) {
-    noticeEl.textContent = state.notice;
-    noticeEl.classList.remove("hidden");
-  } else {
-    noticeEl.classList.add("hidden");
+  const badgeEl = document.getElementById("mode-badge");
+  if (badgeEl) {
+    badgeEl.textContent = isLive ? `LIVE · @${raw.username}` : "MOCK";
+    badgeEl.className = `mode-badge ${isLive ? "badge-live" : "badge-mock"}`;
   }
+
+  const noticeEl = document.getElementById("notice-banner");
+  if (noticeEl) {
+    if (state.notice) {
+      noticeEl.textContent = state.notice;
+      noticeEl.classList.remove("hidden");
+    } else {
+      noticeEl.classList.add("hidden");
+    }
+  }
+
+  const cleanLabels = getCleanStatusLabels(state.statusLabels);
 
   const config: ProfileConfig = {
     username: raw.username,
@@ -659,7 +529,7 @@ function render(): void {
     layout: state.layout,
     includeAuditLog: state.includeAuditLog,
     clickableAuditLog: state.clickableAuditLog,
-    periodDisplay: resolvePeriodDisplay(),
+    periodDisplay: resolvePeriodDisplay(state),
     outputDir: "assets/signoff",
     readmePath: "README.md",
     hasPat: state.includePrivateStats,
@@ -669,9 +539,9 @@ function render(): void {
     preserveOnError: true,
     autoCommit: false,
     commitMessage: "chore(signoff): update verified engineering profile",
-    aiClassifier: false,
-    aiBaseUrl: "",
-    aiModel: "",
+    aiClassifier: state.aiClassifier,
+    aiBaseUrl: state.aiClassifier ? state.aiBaseUrl.trim() : "",
+    aiModel: state.aiClassifier ? state.aiModel.trim() : "",
     modules: state.modules.length > 0 ? [...state.modules] : [...ALL_MODULES],
     auditLogLimit: state.auditLogLimit,
     auditLogStrategy: state.auditLogStrategy,
@@ -681,9 +551,9 @@ function render(): void {
         : [...ALL_AUDIT_SOURCES],
     pinKpis: [...state.pinKpis],
     showVerificationStatuses: [...DEFAULT_VERIFICATION_STATUSES],
-    statusLabels: {},
-    customBadges: [],
-    colors: getCustomColors(),
+    statusLabels: cleanLabels,
+    customBadges: [...state.customBadges],
+    colors: getCustomColors(state.colors),
     hardeningKeywords: [],
     excludeKeywords: [],
     adrLogs: [],
@@ -692,15 +562,19 @@ function render(): void {
   const profile = analyzeProfile(raw, config);
   const targets = resolveTargets();
 
-  const darkEl = document.getElementById("svg-dark")!;
-  const lightEl = document.getElementById("svg-light")!;
+  const darkEl = document.getElementById("svg-dark");
+  const lightEl = document.getElementById("svg-light");
 
-  darkEl.innerHTML = targets
-    .map((t) => renderTargetHtml(profile, t, "dark"))
-    .join("");
-  lightEl.innerHTML = targets
-    .map((t) => renderTargetHtml(profile, t, "light"))
-    .join("");
+  if (darkEl) {
+    darkEl.innerHTML = targets
+      .map((t) => renderTargetHtml(profile, t, "dark"))
+      .join("");
+  }
+  if (lightEl) {
+    lightEl.innerHTML = targets
+      .map((t) => renderTargetHtml(profile, t, "light"))
+      .join("");
+  }
   bindPreviewRowClicks();
 
   // README period caption preview
@@ -709,73 +583,193 @@ function render(): void {
     ? formatReadmePeriodCaption(profile)
     : "";
   for (const id of ["caption-dark", "caption-light"]) {
-    const capEl = document.getElementById(id)!;
+    const capEl = document.getElementById(id);
+    if (!capEl) continue;
     capEl.textContent = captionText;
     capEl.classList.toggle("hidden", !showReadmeCaption);
   }
 
   // Conditional controls visibility
   document
-    .getElementById("live-controls")!
-    .classList.toggle("hidden", state.scenario !== "live");
+    .getElementById("live-controls")
+    ?.classList.toggle("hidden", state.scenario !== "live");
   document
-    .getElementById("full-modules-options")!
-    .classList.toggle("hidden", state.layout !== "full");
+    .getElementById("full-modules-options")
+    ?.classList.toggle("hidden", state.layout !== "full");
   document
-    .getElementById("compact-audit-toggle")!
-    .classList.toggle("hidden", state.layout === "full");
+    .getElementById("compact-audit-toggle")
+    ?.classList.toggle("hidden", state.layout === "full");
   document
-    .getElementById("audit-log-details")!
-    .classList.toggle("hidden", !isAuditLogVisible());
+    .getElementById("audit-log-details")
+    ?.classList.toggle("hidden", !isAuditLogVisible(state));
   document
-    .getElementById("pin-kpis-section")!
-    .classList.toggle(
+    .getElementById("pin-kpis-section")
+    ?.classList.toggle(
       "hidden",
       state.layout !== "telemetry" &&
         state.layout !== "bento" &&
         state.layout !== "full"
     );
   document
-    .getElementById("bio-field-row")!
-    .classList.toggle("hidden", state.layout !== "full");
+    .getElementById("bio-field-row")
+    ?.classList.toggle("hidden", state.layout !== "full");
   document
-    .getElementById("private-stats-note")!
-    .classList.toggle(
+    .getElementById("private-stats-note")
+    ?.classList.toggle(
       "hidden",
       !state.includePrivateStats || state.scenario === "live"
     );
   document
-    .getElementById("config-req-dot")!
-    .classList.toggle("hidden", !needsProfileConfigFile());
+    .getElementById("ai-classifier-fields")
+    ?.classList.toggle("hidden", !state.aiClassifier);
+  document
+    .getElementById("config-req-dot")
+    ?.classList.toggle("hidden", !needsProfileConfigFile(state));
+
+  renderCustomBadgesList();
 
   // Preview theme layout
-  const grid = document.getElementById("preview-grid")!;
-  grid.classList.remove("view-split", "view-dark", "view-light");
-  grid.classList.add(`view-${state.themeView}`);
+  const grid = document.getElementById("preview-grid");
+  if (grid) {
+    grid.classList.remove("view-split", "view-dark", "view-light");
+    grid.classList.add(`view-${state.themeView}`);
+  }
 
   // Generated snippets
-  const codeEl = document.getElementById("code-output")!;
-  if (state.codeTab === "workflow") {
-    codeEl.textContent = buildWorkflowYaml();
-  } else if (state.codeTab === "config") {
-    codeEl.textContent = buildProfileConfigYaml();
-  } else {
-    codeEl.textContent = buildReadmeSnippet();
+  const codeEl = document.getElementById("code-output");
+  if (codeEl) {
+    codeEl.textContent = getActiveCodeOutput();
   }
 }
 
 function applyColorPalette(palette: ColorPalette, presetKey?: string): void {
   state.colors = { ...palette };
-  (Object.keys(DEFAULT_COLORS) as Array<keyof ColorPalette>).forEach((key) => {
-    const el = document.getElementById(`color-${key}`) as HTMLInputElement;
-    el.value = palette[key];
-  });
+  for (const key of ACCENT_COLOR_KEYS) {
+    const el = document.getElementById(
+      `color-${key}`
+    ) as HTMLInputElement | null;
+    if (el) el.value = palette[key];
+  }
   document
     .querySelectorAll<HTMLButtonElement>("[data-preset]")
     .forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.preset === presetKey);
     });
   render();
+}
+
+function syncControlsFromState(): void {
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-scenario]")
+    .forEach((b) => {
+      b.classList.toggle("active", b.dataset.scenario === state.scenario);
+    });
+  document.querySelectorAll<HTMLButtonElement>("[data-layout]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.layout === state.layout);
+  });
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-theme-view]")
+    .forEach((b) => {
+      b.classList.toggle("active", b.dataset.themeView === state.themeView);
+    });
+
+  const setChecked = (id: string, value: boolean) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (el) el.checked = value;
+  };
+  setChecked("opt-include-audit", state.includeAuditLog);
+  setChecked("opt-clickable-audit", state.clickableAuditLog);
+  setChecked("opt-private-stats", state.includePrivateStats);
+  setChecked("opt-ai-classifier", state.aiClassifier);
+
+  document.querySelectorAll<HTMLInputElement>("[data-module]").forEach((cb) => {
+    cb.checked = state.modules.includes(cb.dataset.module as ModuleKey);
+  });
+  document.querySelectorAll<HTMLInputElement>("[data-source]").forEach((cb) => {
+    cb.checked = state.auditLogSources.includes(
+      cb.dataset.source as AuditSourceType
+    );
+  });
+  document
+    .querySelectorAll<HTMLInputElement>("[data-pin-kpi]")
+    .forEach((cb) => {
+      cb.checked = state.pinKpis.includes(cb.dataset.pinKpi as KpiKey);
+    });
+
+  const lookbackEl = document.getElementById(
+    "opt-lookback"
+  ) as HTMLSelectElement | null;
+  if (lookbackEl) lookbackEl.value = String(state.lookbackMonths);
+
+  const limitEl = document.getElementById(
+    "opt-audit-limit"
+  ) as HTMLInputElement | null;
+  if (limitEl) limitEl.value = String(state.auditLogLimit);
+  const limitVal = document.getElementById("audit-limit-val");
+  if (limitVal) limitVal.textContent = String(state.auditLogLimit);
+
+  const strategyEl = document.getElementById(
+    "opt-audit-strategy"
+  ) as HTMLSelectElement | null;
+  if (strategyEl) strategyEl.value = state.auditLogStrategy;
+
+  const setInput = (id: string, value: string) => {
+    const el = document.getElementById(id) as
+      | HTMLInputElement
+      | HTMLTextAreaElement
+      | null;
+    if (el) el.value = value;
+  };
+  setInput("opt-title", state.title);
+  setInput("opt-bio", state.bio);
+  setInput("opt-status", state.statusText);
+  setInput("opt-ai-base-url", state.aiBaseUrl);
+  setInput("opt-ai-model", state.aiModel);
+
+  for (const key of ACCENT_COLOR_KEYS) {
+    setInput(`color-${key}`, state.colors[key]);
+  }
+  const matchedPreset = Object.entries(COLOR_PRESETS).find(([, palette]) =>
+    ACCENT_COLOR_KEYS.every(
+      (k) => palette[k].toUpperCase() === state.colors[k].toUpperCase()
+    )
+  )?.[0];
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-preset]")
+    .forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === matchedPreset);
+    });
+
+  document
+    .querySelectorAll<HTMLInputElement>("[data-status-label]")
+    .forEach((input) => {
+      const key = input.dataset.statusLabel as VerificationStatusKey;
+      input.value = state.statusLabels[key] ?? "";
+    });
+
+  if (Object.keys(getCleanStatusLabels(state.statusLabels)).length > 0) {
+    const details = document.getElementById(
+      "details-status-labels"
+    ) as HTMLDetailsElement | null;
+    if (details) details.open = true;
+  }
+  if (state.customBadges.length > 0) {
+    const details = document.getElementById(
+      "details-custom-badges"
+    ) as HTMLDetailsElement | null;
+    if (details) details.open = true;
+  }
+  if (state.aiClassifier) {
+    const details = document.getElementById(
+      "details-ai-classifier"
+    ) as HTMLDetailsElement | null;
+    if (details) details.open = true;
+  }
+}
+
+function hydrateStateFromUrl(): void {
+  const patch = deserializeQueryToPatch(window.location.search);
+  Object.assign(state, patch);
 }
 
 async function detectLocalCapabilities(): Promise<void> {
@@ -789,12 +783,11 @@ async function detectLocalCapabilities(): Promise<void> {
     if (data.liveAvailable) {
       state.liveAvailable = true;
       state.liveUsername = data.defaultUser ?? "";
-      const liveBtn = document.getElementById("btn-live-mode")!;
-      liveBtn.classList.remove("hidden");
+      document.getElementById("btn-live-mode")?.classList.remove("hidden");
       const input = document.getElementById(
         "live-username"
-      ) as HTMLInputElement;
-      input.value = state.liveUsername;
+      ) as HTMLInputElement | null;
+      if (input) input.value = state.liveUsername;
     }
   } catch {
     // Static deployment (e.g. Cloudflare Workers): stay in Mock mode silently
@@ -821,15 +814,19 @@ function bindEvents(): void {
       });
     });
 
-  document.getElementById("btn-live-load")!.addEventListener("click", () => {
-    const input = document.getElementById("live-username") as HTMLInputElement;
-    state.liveUsername = input.value.trim();
+  document.getElementById("btn-live-load")?.addEventListener("click", () => {
+    const input = document.getElementById(
+      "live-username"
+    ) as HTMLInputElement | null;
+    state.liveUsername = input?.value.trim() ?? "";
     void fetchLiveData(false);
   });
 
-  document.getElementById("btn-live-refresh")!.addEventListener("click", () => {
-    const input = document.getElementById("live-username") as HTMLInputElement;
-    state.liveUsername = input.value.trim();
+  document.getElementById("btn-live-refresh")?.addEventListener("click", () => {
+    const input = document.getElementById(
+      "live-username"
+    ) as HTMLInputElement | null;
+    state.liveUsername = input?.value.trim() ?? "";
     void fetchLiveData(true);
   });
 
@@ -871,20 +868,28 @@ function bindEvents(): void {
     });
 
   const bindCheckbox = (id: string, onChange: (checked: boolean) => void) => {
-    const el = document.getElementById(id) as HTMLInputElement;
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (!el) return;
     el.addEventListener("change", () => {
       onChange(el.checked);
       render();
     });
   };
 
-  bindCheckbox("opt-include-audit", (v) => (state.includeAuditLog = v));
-  bindCheckbox("opt-clickable-audit", (v) => (state.clickableAuditLog = v));
+  bindCheckbox("opt-include-audit", (v) => {
+    state.includeAuditLog = v;
+  });
+  bindCheckbox("opt-clickable-audit", (v) => {
+    state.clickableAuditLog = v;
+  });
   bindCheckbox("opt-private-stats", (v) => {
     state.includePrivateStats = v;
     if (state.scenario === "live" && state.liveUsername) {
       void fetchLiveData(false);
     }
+  });
+  bindCheckbox("opt-ai-classifier", (v) => {
+    state.aiClassifier = v;
   });
 
   document.querySelectorAll<HTMLInputElement>("[data-module]").forEach((el) => {
@@ -923,8 +928,8 @@ function bindEvents(): void {
 
   const lookbackEl = document.getElementById(
     "opt-lookback"
-  ) as HTMLSelectElement;
-  lookbackEl.addEventListener("change", () => {
+  ) as HTMLSelectElement | null;
+  lookbackEl?.addEventListener("change", () => {
     state.lookbackMonths =
       lookbackEl.value === "all"
         ? "all"
@@ -935,26 +940,28 @@ function bindEvents(): void {
     }
   });
 
-  const periodEl = document.getElementById("opt-period") as HTMLSelectElement;
-  periodEl.addEventListener("change", () => {
+  const periodEl = document.getElementById(
+    "opt-period"
+  ) as HTMLSelectElement | null;
+  periodEl?.addEventListener("change", () => {
     state.periodChoice = periodEl.value;
     render();
   });
 
   const limitEl = document.getElementById(
     "opt-audit-limit"
-  ) as HTMLInputElement;
-  const limitVal = document.getElementById("audit-limit-val")!;
-  limitEl.addEventListener("input", () => {
+  ) as HTMLInputElement | null;
+  const limitVal = document.getElementById("audit-limit-val");
+  limitEl?.addEventListener("input", () => {
     state.auditLogLimit = Number.parseInt(limitEl.value, 10);
-    limitVal.textContent = String(state.auditLogLimit);
+    if (limitVal) limitVal.textContent = String(state.auditLogLimit);
     render();
   });
 
   const strategyEl = document.getElementById(
     "opt-audit-strategy"
-  ) as HTMLSelectElement;
-  strategyEl.addEventListener("change", () => {
+  ) as HTMLSelectElement | null;
+  strategyEl?.addEventListener("change", () => {
     state.auditLogStrategy = strategyEl.value as AuditLogStrategy;
     render();
   });
@@ -979,20 +986,26 @@ function bindEvents(): void {
       });
     });
 
-  const titleEl = document.getElementById("opt-title") as HTMLInputElement;
-  titleEl.addEventListener("input", () => {
+  const titleEl = document.getElementById(
+    "opt-title"
+  ) as HTMLInputElement | null;
+  titleEl?.addEventListener("input", () => {
     state.title = titleEl.value;
     render();
   });
 
-  const bioEl = document.getElementById("opt-bio") as HTMLTextAreaElement;
-  bioEl.addEventListener("input", () => {
+  const bioEl = document.getElementById(
+    "opt-bio"
+  ) as HTMLTextAreaElement | null;
+  bioEl?.addEventListener("input", () => {
     state.bio = bioEl.value;
     render();
   });
 
-  const statusEl = document.getElementById("opt-status") as HTMLInputElement;
-  statusEl.addEventListener("input", () => {
+  const statusEl = document.getElementById(
+    "opt-status"
+  ) as HTMLInputElement | null;
+  statusEl?.addEventListener("input", () => {
     state.statusText = statusEl.value;
     render();
   });
@@ -1009,24 +1022,176 @@ function bindEvents(): void {
       });
     });
 
-  (Object.keys(DEFAULT_COLORS) as Array<keyof ColorPalette>).forEach((key) => {
-    const el = document.getElementById(`color-${key}`) as HTMLInputElement;
-    el.addEventListener("input", () => {
+  for (const key of ACCENT_COLOR_KEYS) {
+    const el = document.getElementById(
+      `color-${key}`
+    ) as HTMLInputElement | null;
+    el?.addEventListener("input", () => {
       state.colors[key] = el.value.toUpperCase();
       document.querySelectorAll("[data-preset]").forEach((b) => {
         b.classList.remove("active");
       });
       render();
     });
-  });
+  }
 
-  document.getElementById("reset-colors")!.addEventListener("click", () => {
+  document.getElementById("reset-colors")?.addEventListener("click", () => {
     applyColorPalette(DEFAULT_COLORS, "github");
   });
 
-  const copyBtn = document.getElementById("copy-btn")!;
-  copyBtn.addEventListener("click", async () => {
-    const text = document.getElementById("code-output")!.textContent ?? "";
+  // Status labels
+  document
+    .querySelectorAll<HTMLInputElement>("[data-status-label]")
+    .forEach((input) => {
+      input.addEventListener("input", () => {
+        const key = input.dataset.statusLabel as VerificationStatusKey;
+        const val = input.value.trim();
+        if (val) {
+          state.statusLabels = { ...state.statusLabels, [key]: val };
+        } else {
+          const next = { ...state.statusLabels };
+          delete next[key];
+          state.statusLabels = next;
+        }
+        render();
+      });
+    });
+
+  // Custom badges presets & form
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-badge-preset]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.badgePreset ?? "";
+        const preset = BADGE_PRESETS[key];
+        if (preset) {
+          addOrReplaceCustomBadge({
+            name: preset.name,
+            color: preset.color,
+            keywords: [...preset.keywords],
+          });
+        }
+      });
+    });
+
+  document.getElementById("btn-add-badge")?.addEventListener("click", () => {
+    const nameEl = document.getElementById(
+      "badge-name"
+    ) as HTMLInputElement | null;
+    const colorEl = document.getElementById(
+      "badge-color"
+    ) as HTMLSelectElement | null;
+    const kwEl = document.getElementById(
+      "badge-keywords"
+    ) as HTMLInputElement | null;
+    if (!nameEl || !colorEl || !kwEl) return;
+
+    const name = sanitizeBadgeName(nameEl.value);
+    const keywords = kwEl.value
+      .split(",")
+      .map((k) => k.trim())
+      .filter((k) => k.length > 0)
+      .slice(0, 10);
+
+    if (!isValidBadgeName(name) || keywords.length === 0) {
+      state.notice =
+        "Custom badge requires a 2–9 char uppercase name (e.g. PERF) and at least one keyword.";
+      render();
+      return;
+    }
+
+    state.notice = "";
+    addOrReplaceCustomBadge({
+      name,
+      color: colorEl.value as AccentColorKey,
+      keywords,
+    });
+    nameEl.value = "";
+    kwEl.value = "";
+  });
+
+  // AI classifier presets & inputs
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-ai-preset]")
+    .forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.aiPreset ?? "";
+        const preset = AI_PROVIDER_PRESETS[key];
+        if (!preset) return;
+        state.aiBaseUrl = preset.baseUrl;
+        state.aiModel = preset.model;
+        const urlEl = document.getElementById(
+          "opt-ai-base-url"
+        ) as HTMLInputElement | null;
+        const modelEl = document.getElementById(
+          "opt-ai-model"
+        ) as HTMLInputElement | null;
+        if (urlEl) urlEl.value = preset.baseUrl;
+        if (modelEl) modelEl.value = preset.model;
+        render();
+      });
+    });
+
+  const aiUrlEl = document.getElementById(
+    "opt-ai-base-url"
+  ) as HTMLInputElement | null;
+  aiUrlEl?.addEventListener("input", () => {
+    state.aiBaseUrl = aiUrlEl.value;
+    render();
+  });
+
+  const aiModelEl = document.getElementById(
+    "opt-ai-model"
+  ) as HTMLInputElement | null;
+  aiModelEl?.addEventListener("input", () => {
+    state.aiModel = aiModelEl.value;
+    render();
+  });
+
+  // Shareable URL
+  const shareBtn = document.getElementById("share-btn");
+  shareBtn?.addEventListener("click", async () => {
+    const query = serializeStateToQuery(state);
+    const url = new URL(window.location.href);
+    url.search = query ? `?${query}` : "";
+    window.history.replaceState(null, "", url.toString());
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      shareBtn.textContent = "Link Copied!";
+      setTimeout(() => {
+        shareBtn.textContent = "Share Link";
+      }, 1600);
+    } catch {
+      shareBtn.textContent = "URL Updated";
+      setTimeout(() => {
+        shareBtn.textContent = "Share Link";
+      }, 1600);
+    }
+  });
+
+  // Download YAML / Markdown snippet
+  const downloadBtn = document.getElementById("download-btn");
+  downloadBtn?.addEventListener("click", () => {
+    const content = `${getActiveCodeOutput()}\n`;
+    const filename = getDownloadFilename(state.codeTab);
+    const mimeType = filename.endsWith(".md")
+      ? "text/markdown;charset=utf-8"
+      : "text/yaml;charset=utf-8";
+    const blob = new Blob([content], { type: mimeType });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+  });
+
+  // Copy snippet
+  const copyBtn = document.getElementById("copy-btn");
+  copyBtn?.addEventListener("click", async () => {
+    const text = document.getElementById("code-output")?.textContent ?? "";
     try {
       await navigator.clipboard.writeText(text);
       copyBtn.textContent = "Copied!";
@@ -1042,7 +1207,9 @@ function bindEvents(): void {
   });
 }
 
+hydrateStateFromUrl();
 bindEvents();
 syncPeriodOptions();
+syncControlsFromState();
 render();
 void detectLocalCapabilities();
