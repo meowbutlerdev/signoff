@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/meowbutlerdev/signoff/compare/v1.2.3...v1.3.0) (2026-12-26)
+
+
+### Added
+
+* **playground:** add Cloudflare Workers live profile preview proxy ([#18](https://github.com/meowbutlerdev/signoff/issues/18)) ([fe77885](https://github.com/meowbutlerdev/signoff/commit/fe778859575422598475e527cd9e76736948672b))
+* **playground:** add URL config sharing, YAML download, and advanced options ([#17](https://github.com/meowbutlerdev/signoff/issues/17)) ([ff56051](https://github.com/meowbutlerdev/signoff/commit/ff56051463bb60ec5a3e9fbe3690a937623a2f3a))
+
+
+### Fixed
+
+* **playground:** harden worker cache, deploy paths, and live fetch ordering ([#20](https://github.com/meowbutlerdev/signoff/issues/20)) ([f53065e](https://github.com/meowbutlerdev/signoff/commit/f53065ed3cb299ef71a061ba3d68167cf20c8e7a))
+
 ## [1.2.3](https://github.com/meowbutlerdev/signoff/compare/v1.2.2...v1.2.3) (2026-12-24)
 
 
