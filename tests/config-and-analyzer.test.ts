@@ -1204,4 +1204,95 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
     expect(prsOnly.auditLogs.map((l) => l.title)).toContain("Version Packages");
     expect(prsOnly.auditLogs.map((l) => l.title)).toContain("Release (v2.0.0)");
   });
+
+  it("handles chore(release) maintenance PRs, build metadata versions, and release description versions accurately", () => {
+    const gh = (p: string) => ["https:", "", "github.com", p].join("/");
+    const raw = getPreviewRawData("collaborator");
+    raw.collaboratorLogs = [
+      // Maintenance PR under chore(release) scope without version payload (must stay visible)
+      {
+        hash: "a01aaaa",
+        badge: "HARDEN",
+        title: "chore(release): fix workflow permissions",
+        date: "2026-12",
+        repo: "rigproof",
+        url: gh("test-dev/rigproof/pull/30"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-27T10:00:00Z",
+      },
+      // Manual release PR with SemVer build metadata matching release v1.2.0+build.4
+      {
+        hash: "a02bbbb",
+        badge: "FIX",
+        title: "Release v1.2.0+build.4",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/pull/31"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-27T09:00:00Z",
+      },
+      // Manual release PR for v1.0.0 (must NOT be dropped by v2.0.0 release mentioning v1.0.0 in its description)
+      {
+        hash: "a03cccc",
+        badge: "FIX",
+        title: "Release v1.0.0",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/pull/32"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-27T08:00:00Z",
+      },
+    ];
+    raw.soloLogs = [
+      {
+        hash: "b02bbbb",
+        badge: "RELEASE",
+        title: "v1.2.0+build.4",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/releases/tag/v1.2.0%2Bbuild.4"),
+        branchIndex: 0,
+        source: "release",
+        verificationStatus: "RELEASED",
+        verificationTag: "RELEASED",
+        sortKey: "2026-12-27T09:01:00Z",
+      },
+      {
+        hash: "b03cccc",
+        badge: "RELEASE",
+        title: "v2.0.0 — Migration from v1.0.0",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/releases/tag/v2.0.0"),
+        branchIndex: 0,
+        source: "release",
+        verificationStatus: "RELEASED",
+        verificationTag: "RELEASED",
+        sortKey: "2026-12-27T08:01:00Z",
+      },
+    ];
+
+    const profile = analyzeProfile(
+      raw,
+      makeBaseConfig({ username: raw.username, auditLogLimit: 10 })
+    );
+
+    expect(
+      profile.auditLogs.map((l) => `${l.source}:${l.repo}:${l.title}`)
+    ).toEqual([
+      "pr:rigproof:chore(release): fix workflow permissions",
+      "release:signoff:v1.2.0+build.4",
+      "release:taut:v2.0.0 — Migration from v1.0.0",
+      "pr:taut:Release v1.0.0",
+    ]);
+  });
 });

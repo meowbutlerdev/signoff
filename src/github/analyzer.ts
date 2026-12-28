@@ -394,7 +394,7 @@ const TITLE_MATCH_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
 const TITLE_MATCH_FORWARD_SKEW_MS = 5 * 60 * 1000;
 
 const AUTOMATED_RELEASE_PR_PATTERNS: readonly RegExp[] = [
-  /^chore\(release\)!?:/i,
+  /^chore\(release\)!?:\s*(?:release\s+)?(?:v?\d+\.\d+\.\d+|@?[\w./-]+\s+v?\d+\.\d+\.\d+)/i,
   /^chore(?:\([^)]+\))?!?:\s*release\s+(?:v?\d+\.\d+\.\d+|@?[\w./-]+\s+v?\d+\.\d+\.\d+)/i,
   /^version\s+packages(?:\s*\([^)]*\))?$/i,
 ];
@@ -403,11 +403,11 @@ const MANUAL_RELEASE_PR_PATTERNS: readonly RegExp[] = [
   /^release(\([^)]+\))?!?:/i,
   /^release\s+\(?v?\d+\.\d+\.\d+/i,
   /^bump\s+version\b/i,
-  /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/i,
+  /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/i,
 ];
 
 const VERSION_TOKEN_REGEX =
-  /(?:^|[\s/:@_([-])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?=$|[\s/,:;)\]}—–-])/g;
+  /(?:^|[\s/:@_([-])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?(?=$|[\s/,:;)\]}—–-])/g;
 
 function isAutomatedReleasePrTitle(normalizedTitle: string): boolean {
   return AUTOMATED_RELEASE_PR_PATTERNS.some((re) => re.test(normalizedTitle));
@@ -458,7 +458,8 @@ function buildReleaseIndex(items: readonly AuditLogItem[]): ReleaseIndex {
       hashesByRepo.add(`${repoKey}::${item.hash.toLowerCase()}`);
     }
     const relTs = parseSortTimestampMs(item.sortKey);
-    for (const ver of extractNormalizedVersions(item.title)) {
+    const tagPart = item.title.split(" — ")[0] ?? item.title;
+    for (const ver of extractNormalizedVersions(tagPart)) {
       const verKey = `${repoKey}::${ver}`;
       versionsByRepo.add(verKey);
       if (relTs !== null) {
