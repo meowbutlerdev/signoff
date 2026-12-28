@@ -393,10 +393,113 @@ function extractPrNumberFromCommitTitle(title: string): string | null {
 const TITLE_MATCH_LOOKBACK_MS = 14 * 24 * 60 * 60 * 1000;
 const TITLE_MATCH_FORWARD_SKEW_MS = 5 * 60 * 1000;
 
+const AUTOMATED_RELEASE_PR_PATTERNS: readonly RegExp[] = [
+  /^chore\(release\)!?:\s*(?:release\s+)?(?:v?\d+\.\d+\.\d+|@?[\w./-]+\s+v?\d+\.\d+\.\d+)/i,
+  /^chore(?:\([^)]+\))?!?:\s*release\s+(?:v?\d+\.\d+\.\d+|@?[\w./-]+\s+v?\d+\.\d+\.\d+)/i,
+  /^version\s+packages(?:\s*\([^)]*\))?$/i,
+];
+
+const MANUAL_RELEASE_PR_PATTERNS: readonly RegExp[] = [
+  /^release(\([^)]+\))?!?:/i,
+  /^release\s+\(?v?\d+\.\d+\.\d+/i,
+  /^bump\s+version\b/i,
+  /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/i,
+];
+
+const VERSION_TOKEN_REGEX =
+  /(?:^|[\s/:@_([-])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?(?=$|[\s/,:;)\]}—–-])/g;
+
+function isAutomatedReleasePrTitle(normalizedTitle: string): boolean {
+  return AUTOMATED_RELEASE_PR_PATTERNS.some((re) => re.test(normalizedTitle));
+}
+
+function isManualReleasePrTitle(normalizedTitle: string): boolean {
+  return MANUAL_RELEASE_PR_PATTERNS.some((re) => re.test(normalizedTitle));
+}
+
+function extractNormalizedVersions(title: string): string[] {
+  const versions = new Set<string>();
+  for (const match of title.matchAll(VERSION_TOKEN_REGEX)) {
+    if (match[1]) {
+      versions.add(match[1].toLowerCase());
+    }
+  }
+  return Array.from(versions);
+}
+
 function parseSortTimestampMs(sortKey?: string): number | null {
   if (!sortKey || !sortKey.includes("T")) return null;
   const ms = Date.parse(sortKey);
   return Number.isNaN(ms) ? null : ms;
+}
+
+function isWithinMatchWindow(itemTs: number, refTs: number): boolean {
+  return (
+    itemTs <= refTs + TITLE_MATCH_FORWARD_SKEW_MS &&
+    refTs - itemTs <= TITLE_MATCH_LOOKBACK_MS
+  );
+}
+
+interface ReleaseIndex {
+  hashesByRepo: Set<string>;
+  versionsByRepo: Set<string>;
+  publishedAtByRepoVersion: Map<string, number[]>;
+}
+
+function buildReleaseIndex(items: readonly AuditLogItem[]): ReleaseIndex {
+  const hashesByRepo = new Set<string>();
+  const versionsByRepo = new Set<string>();
+  const publishedAtByRepoVersion = new Map<string, number[]>();
+
+  for (const item of items) {
+    if (inferSource(item) !== "release") continue;
+    const repoKey = item.repo.toLowerCase();
+    if (item.hash) {
+      hashesByRepo.add(`${repoKey}::${item.hash.toLowerCase()}`);
+    }
+    const relTs = parseSortTimestampMs(item.sortKey);
+    const tagPart = item.title.split(" — ")[0] ?? item.title;
+    for (const ver of extractNormalizedVersions(tagPart)) {
+      const verKey = `${repoKey}::${ver}`;
+      versionsByRepo.add(verKey);
+      if (relTs !== null) {
+        const existing = publishedAtByRepoVersion.get(verKey);
+        if (existing) {
+          existing.push(relTs);
+        } else {
+          publishedAtByRepoVersion.set(verKey, [relTs]);
+        }
+      }
+    }
+  }
+
+  return { hashesByRepo, versionsByRepo, publishedAtByRepoVersion };
+}
+
+function isRedundantReleaseItem(
+  item: AuditLogItem,
+  repoKey: string,
+  normTitle: string,
+  releaseIndex: ReleaseIndex
+): boolean {
+  if (isAutomatedReleasePrTitle(normTitle)) return true;
+  if (!isManualReleasePrTitle(normTitle)) return false;
+
+  if (
+    item.hash &&
+    releaseIndex.hashesByRepo.has(`${repoKey}::${item.hash.toLowerCase()}`)
+  ) {
+    return true;
+  }
+
+  const itemTs = parseSortTimestampMs(item.sortKey);
+  return extractNormalizedVersions(normTitle).some((ver) => {
+    const verKey = `${repoKey}::${ver}`;
+    if (!releaseIndex.versionsByRepo.has(verKey)) return false;
+    const relTimestamps = releaseIndex.publishedAtByRepoVersion.get(verKey);
+    if (!relTimestamps || itemTs === null) return true;
+    return relTimestamps.some((relTs) => isWithinMatchWindow(itemTs, relTs));
+  });
 }
 
 function buildUnifiedAuditLogs(
@@ -427,6 +530,12 @@ function buildUnifiedAuditLogs(
   const autoMerged = [...raw.collaboratorLogs, ...raw.soloLogs]
     .filter((item) => allowedSources.has(inferSource(item)))
     .sort((a, b) => (b.sortKey ?? b.date).localeCompare(a.sortKey ?? a.date));
+
+  // Pre-index release entries per repo so redundant release PRs/commits are
+  // deduplicated in favor of the actual RELEASE entry when `release` is enabled.
+  const releaseIndex = allowedSources.has("release")
+    ? buildReleaseIndex(autoMerged)
+    : null;
 
   // Pre-index merged PR entries per repo so corresponding squash/merge/rebase
   // commits are deduplicated in favor of the PR entry without affecting releases or reviews.
@@ -469,8 +578,19 @@ function buildUnifiedAuditLogs(
     const key = `${item.hash}-${item.title}`;
     if (seen.has(key)) continue;
 
-    if (inferSource(item) === "commit") {
-      const repoKey = item.repo.toLowerCase();
+    const source = inferSource(item);
+    const repoKey = item.repo.toLowerCase();
+    const normTitle = normalizeAuditTitle(item.title);
+
+    if (
+      releaseIndex &&
+      (source === "pr" || source === "commit") &&
+      isRedundantReleaseItem(item, repoKey, normTitle, releaseIndex)
+    ) {
+      continue;
+    }
+
+    if (source === "commit") {
       const matchesPrHash =
         Boolean(item.hash) &&
         prHashesByRepo.has(`${repoKey}::${item.hash.toLowerCase()}`);
@@ -478,7 +598,6 @@ function buildUnifiedAuditLogs(
       const matchesPrNumber =
         commitPrNum !== null &&
         prNumbersByRepo.has(`${repoKey}::#${commitPrNum}`);
-      const normTitle = normalizeAuditTitle(item.title);
       const commitTs = parseSortTimestampMs(item.sortKey);
       const matchingPrTimestamps =
         normTitle && commitTs !== null
@@ -487,10 +606,8 @@ function buildUnifiedAuditLogs(
       const matchesPrTitle = Boolean(
         matchingPrTimestamps &&
           commitTs !== null &&
-          matchingPrTimestamps.some(
-            (prTs) =>
-              commitTs <= prTs + TITLE_MATCH_FORWARD_SKEW_MS &&
-              prTs - commitTs <= TITLE_MATCH_LOOKBACK_MS
+          matchingPrTimestamps.some((prTs) =>
+            isWithinMatchWindow(commitTs, prTs)
           )
       );
 
