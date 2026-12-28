@@ -995,4 +995,213 @@ describe("Profile Analyzer — Badges, KPIs & Scope Labels", () => {
       "ci: add runtime smoke test for dist/index.cjs bundle (#12)"
     );
   });
+
+  it("deduplicates release PRs against releases while keeping regular PRs and respecting audit_log_sources", () => {
+    const gh = (p: string) => ["https:", "", "github.com", p].join("/");
+    const raw = getPreviewRawData("collaborator");
+    raw.collaboratorLogs = [
+      // Release Please PR with exact same SHA as release v0.1.2
+      {
+        hash: "111aaaa",
+        badge: "FIX",
+        title: "chore(release): 0.1.2",
+        date: "2026-12",
+        repo: "rigproof",
+        url: gh("test-dev/rigproof/pull/15"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-26T10:00:00Z",
+      },
+      // Real CI hardening PR mentioning release (must NOT be dropped)
+      {
+        hash: "222bbbb",
+        badge: "HARDEN",
+        title:
+          "ci(release): add publish environments and allow dirty Cargo.lock",
+        date: "2026-12",
+        repo: "rigproof",
+        url: gh("test-dev/rigproof/pull/14"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-26T09:00:00Z",
+      },
+      // Release Please PR whose SHA differs from release `1.2.0 — v1.2.0` (version + timestamp match)
+      {
+        hash: "333cccc",
+        badge: "FIX",
+        title: "chore(release): 1.2.0",
+        date: "2026-12",
+        repo: "AudioTapKit",
+        url: gh("test-dev/AudioTapKit/pull/8"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-25T15:00:00Z",
+      },
+      // Automated release PR whose corresponding release fell past the 20-item soloLogs cap
+      {
+        hash: "444dddd",
+        badge: "FIX",
+        title: "chore(main): release 0.9.0",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/pull/22"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T12:00:00Z",
+      },
+      // Scoped-package Release Please PR (must be excluded when release source is enabled)
+      {
+        hash: "445dddd",
+        badge: "FIX",
+        title: "chore(main): release @scope/pkg 1.2.0",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/pull/23"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T11:30:00Z",
+      },
+      // Non-release chore PR mentioning "release" without a version (must NOT be dropped)
+      {
+        hash: "446dddd",
+        badge: "HARDEN",
+        title: "chore(ci): release workflow permissions",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/pull/24"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T11:15:00Z",
+      },
+      // Changesets automated release PR
+      {
+        hash: "555eeee",
+        badge: "FIX",
+        title: "Version Packages",
+        date: "2026-12",
+        repo: "signoff",
+        url: gh("test-dev/signoff/pull/21"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-24T11:00:00Z",
+      },
+      // Manual release PR paired with a matching release by parenthesized version
+      {
+        hash: "666ffff",
+        badge: "FIX",
+        title: "Release (v2.0.0)",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/pull/10"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-23T10:00:00Z",
+      },
+      // Manual release PR with NO matching release (must be kept)
+      {
+        hash: "777aaaa",
+        badge: "FIX",
+        title: "release: v2.1.0",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/pull/11"),
+        branchIndex: 1,
+        source: "pr",
+        verificationStatus: "MERGED",
+        verificationTag: "MERGED",
+        sortKey: "2026-12-23T09:00:00Z",
+      },
+    ];
+    raw.soloLogs = [
+      {
+        hash: "111aaaa",
+        badge: "RELEASE",
+        title: "v0.1.2",
+        date: "2026-12",
+        repo: "rigproof",
+        url: gh("test-dev/rigproof/releases/tag/v0.1.2"),
+        branchIndex: 0,
+        source: "release",
+        verificationStatus: "RELEASED",
+        verificationTag: "RELEASED",
+        sortKey: "2026-12-26T10:01:00Z",
+      },
+      {
+        hash: "999zzzz",
+        badge: "RELEASE",
+        title: "1.2.0 — v1.2.0",
+        date: "2026-12",
+        repo: "AudioTapKit",
+        url: gh("test-dev/AudioTapKit/releases/tag/1.2.0"),
+        branchIndex: 0,
+        source: "release",
+        verificationStatus: "RELEASED",
+        verificationTag: "RELEASED",
+        sortKey: "2026-12-25T15:02:00Z",
+      },
+      {
+        hash: "888yyyy",
+        badge: "RELEASE",
+        title: "v2.0.0",
+        date: "2026-12",
+        repo: "taut",
+        url: gh("test-dev/taut/releases/tag/v2.0.0"),
+        branchIndex: 0,
+        source: "release",
+        verificationStatus: "RELEASED",
+        verificationTag: "RELEASED",
+        sortKey: "2026-12-23T10:05:00Z",
+      },
+    ];
+
+    const profile = analyzeProfile(
+      raw,
+      makeBaseConfig({ username: raw.username, auditLogLimit: 10 })
+    );
+
+    expect(
+      profile.auditLogs.map((l) => `${l.source}:${l.repo}:${l.title}`)
+    ).toEqual([
+      "release:rigproof:v0.1.2",
+      "pr:rigproof:ci(release): add publish environments and allow dirty Cargo.lock",
+      "release:AudioTapKit:1.2.0 — v1.2.0",
+      "pr:signoff:chore(ci): release workflow permissions",
+      "release:taut:v2.0.0",
+      "pr:taut:release: v2.1.0",
+    ]);
+
+    // When audit_log_sources excludes 'release', release PRs remain visible
+    const prsOnly = analyzeProfile(
+      raw,
+      makeBaseConfig({
+        username: raw.username,
+        auditLogLimit: 10,
+        auditLogSources: ["pr"],
+      })
+    );
+    expect(prsOnly.auditLogs.map((l) => l.title)).toContain(
+      "chore(release): 0.1.2"
+    );
+    expect(prsOnly.auditLogs.map((l) => l.title)).toContain(
+      "chore(main): release @scope/pkg 1.2.0"
+    );
+    expect(prsOnly.auditLogs.map((l) => l.title)).toContain("Version Packages");
+    expect(prsOnly.auditLogs.map((l) => l.title)).toContain("Release (v2.0.0)");
+  });
 });
