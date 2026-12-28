@@ -6,18 +6,20 @@ on:
       - main
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
 
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
@@ -25,17 +27,19 @@ jobs:
 
       - name: Checkout released commit
         if: ${{ steps.release.outputs.release_created == 'true' && !contains(steps.release.outputs.tag_name, '-') }}
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ steps.release.outputs.tag_name }}
           fetch-depth: 0
 
       - name: Update Floating Major Tag (e.g. v1)
         if: ${{ steps.release.outputs.release_created == 'true' && !contains(steps.release.outputs.tag_name, '-') }}
+        env:
+          TAG: ${{ steps.release.outputs.tag_name }}
+          MAJOR: ${{ steps.release.outputs.major }}
         run: |
-          TAG="${{ steps.release.outputs.tag_name }}"
-          MAJOR_TAG="v${{ steps.release.outputs.major }}"
+          MAJOR_TAG="v${MAJOR}"
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f "$MAJOR_TAG" "$TAG"
           git push origin "$MAJOR_TAG" --force
