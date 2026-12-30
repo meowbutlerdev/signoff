@@ -41,5 +41,5 @@
 - [ ] PR is focused on a single, well-scoped change.
 - [ ] All tests, typecheck, SVG verification, and build checks pass locally.
 - [ ] `dist/index.cjs` is rebuilt via `npm run build` if `src/` changed (and `npm run examples` if SVG layouts changed intentionally).
-- [ ] Public docs ([README.md](https://github.com/meowbutlerdev/signoff/blob/main/README.md), `docs/i18n/README.*.md`, `profile.config.schema.json`, or `skills/signoff/SKILL.md`) are updated if public behavior changed.
+- [ ] Public docs ([README.md](https://github.com/meowbutlerdev/signoff/blob/main/README.md), all localized `docs/i18n/README.*.md` if present, `profile.config.schema.json`, and `skills/signoff/SKILL.md` as applicable) are kept in sync if public behavior changed.
 - [ ] I did **not** manually edit version numbers or `CHANGELOG.md` (handled by Release Please).
