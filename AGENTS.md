@@ -23,7 +23,7 @@ Run these commands to verify changes before finishing any task:
 - **Zero-Dependency Classifier:** Keep `src/classifier/lexicon.ts` deterministic and free of external NLP dependencies; pair positive hardening roots with typo/docs/comment exclusions.
 - **Branching & Releases:** `main` is the single long-lived branch (both latest development and release branch) and is protected. Always cut a short-lived branch from `main` (e.g., `feat/...`, `fix/...`) and merge via Pull Request after all required CI checks (`verify`) pass.
 - **Commits & Versioning:** Follow Conventional Commits. Versions and `CHANGELOG.md` are automated by Release Please (`.github/workflows/release-please.yml`) on `main`.
-- **Docs Sync & Links:** Keep `README.md`, `docs/i18n/README.*.md`, `action.yml`, `profile.config.schema.json`, and `skills/signoff/SKILL.md` synchronized when inputs, layouts, or metrics change. Use absolute GitHub URLs in public markdown docs so links do not break on external registries.
+- **Docs Sync & Links:** Keep `README.md`, all localized README variants (`docs/i18n/README.*.md`, if present), `action.yml`, `profile.config.schema.json`, and `skills/signoff/SKILL.md` synchronized when inputs, layouts, or metrics change. For links to files, sections, or images within this repository in public markdown docs, use absolute GitHub URLs instead of relative paths so they do not break on external registries; external third-party URLs should keep their own direct URLs.
 
 ## Boundaries
 - **Always:**
@@ -32,7 +32,7 @@ Run these commands to verify changes before finishing any task:
   - Keep changes scoped to the requested task; avoid unrelated refactoring.
   - Keep `dist/index.cjs` rebuilt and staged whenever `src/` changes.
   - Read existing sibling SVG renderers or tests before introducing new patterns.
-  - Keep `skills/signoff/SKILL.md` in sync whenever public Action inputs, config options, or breaking behaviors change.
+  - Keep `README.md`, all localized README variants (`docs/i18n/README.*.md`, if present), and `skills/signoff/SKILL.md` in sync whenever public Action inputs, config options, or breaking behaviors change.
 - **Ask First:**
   - Adding new runtime dependencies in `package.json` or changing the Node.js engine version.
   - Modifying `action.yml` public input contracts, `profile.config.schema.json`, or `.github/workflows/`.
